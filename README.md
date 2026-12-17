@@ -83,6 +83,10 @@ theme: { bg: '#02040a', surface: '#0b1122', text: '#e6eeff', muted: '#93a3c8', a
 
 Projekte gehören zu einem `sector`. Satelliten hängen über `parent` an einem Projekt. `links` sind Querverbindungen. Dort sind auch `core` und `cat-<sektor>` erlaubt.
 
+### Easter Egg
+
+Klick aufs NEXUS-Logo, oben auf der Startseite oder in der Karte. Die Akzentfarbe wechselt dann reihum durch Magenta, Cyan, Lime, Orange und Violett. Das betrifft Hauptknöpfe, Schriftzug, Logo, die peppigminze-Leiste und in der Karte die Bedienelemente. Danach gibt es 4 s Abklingzeit, ein Ring am Logo zeigt sie an. Die Wahl wird gemerkt. Code: `js/egg.js`.
+
 ## Leistung
 
 - Das Layout wird mit skalarer Mathematik berechnet. Ab 80 Knoten laufen weniger Durchläufe (mindestens 280).

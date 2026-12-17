@@ -20,13 +20,15 @@
 *,*::before,*::after{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);-webkit-font-smoothing:antialiased}
 body{min-height:100vh;overflow-x:hidden}
+/* sanfter Wechsel, wenn das Easter Egg die Akzentfarbe tauscht */
+.btn,.seg button,.big,.authcard,.newcard,.newcard .plus,.brand{transition-property:color,background-color,border-color,box-shadow,text-shadow,transform;transition-duration:.4s}
 body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
   background-image:linear-gradient(rgba(170,200,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(170,200,255,.07) 1px,transparent 1px);
   background-size:64px 64px;-webkit-mask-image:radial-gradient(ellipse at 50% 0%,#000 10%,transparent 75%);mask-image:radial-gradient(ellipse at 50% 0%,#000 10%,transparent 75%)}
 body::after{content:"";position:fixed;left:50%;top:-30vh;width:80vw;height:60vh;transform:translateX(-50%);pointer-events:none;z-index:0;opacity:.5;filter:blur(60px);
   background:radial-gradient(closest-side,rgba(157,92,255,.2),transparent)}
 a{color:var(--nx-cyan)}
-::selection{background:rgba(255,43,214,.35)}
+::selection{background:color-mix(in srgb,var(--accent) 35%,transparent)}
 .wrap{position:relative;z-index:1;width:min(1120px,calc(100% - 40px));margin:0 auto}
 .mono{font-family:var(--mono)}
 .muted{color:var(--muted)}
@@ -40,8 +42,8 @@ a{color:var(--nx-cyan)}
 .nav .pmslot{flex:none;display:flex;align-items:center}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text);font:800 13px var(--sans);letter-spacing:.26em;padding-left:14px;border-left:1px solid var(--line)}
 .brand i{width:16px;height:16px;position:relative;display:block}
-.brand i::before{content:"";position:absolute;inset:0;transform:rotate(45deg);border:1.5px solid var(--nx-magenta);box-shadow:0 0 10px rgba(255,43,214,.5)}
-.brand i::after{content:"";position:absolute;inset:5px;transform:rotate(45deg);background:var(--nx-magenta)}
+.brand i::before{content:"";position:absolute;inset:0;transform:rotate(45deg);border:1.5px solid var(--accent);box-shadow:0 0 10px color-mix(in srgb,var(--accent) 50%,transparent);transition:border-color .4s,box-shadow .4s}
+.brand i::after{content:"";position:absolute;inset:5px;transform:rotate(45deg);background:var(--accent);transition:background .4s}
 .nav .sp{flex:1}
 .nav .clock{font:400 11px var(--mono);color:var(--faint);letter-spacing:.06em;padding-left:14px;border-left:1px solid var(--line)}
 .nav .who{display:flex;align-items:center;gap:10px;font:500 13px var(--sans);color:var(--muted)}
@@ -52,7 +54,7 @@ a{color:var(--nx-cyan)}
 .btn:hover{border-color:var(--accent);color:#fff}
 .btn:active{transform:scale(.97)}
 .btn:focus-visible,.input:focus-visible,select:focus-visible,.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.btn.primary{--c:var(--nx-magenta);color:var(--on-accent);border:1px solid var(--c);background:var(--c);box-shadow:0 0 22px color-mix(in srgb,var(--c) 40%,transparent)}
+.btn.primary{--c:var(--accent);color:var(--on-accent);border:1px solid var(--c);background:var(--c);box-shadow:0 0 22px color-mix(in srgb,var(--c) 40%,transparent)}
 .btn.primary:hover{color:var(--on-accent);border-color:var(--c);filter:brightness(1.1);box-shadow:0 0 30px color-mix(in srgb,var(--c) 60%,transparent)}
 /* Knopf in einer der fünf Farben, als Umriss */
 .btn.tone{--c:var(--nx-cyan);color:var(--c);border-color:color-mix(in srgb,var(--c) 45%,transparent)}
@@ -90,7 +92,7 @@ label.f{display:grid;gap:6px;font:500 12px var(--sans);color:var(--muted)}
   background:rgba(0,0,0,.38);border:1px solid var(--line);transition:border-color .2s,box-shadow .2s;outline:0}
 textarea.input{height:auto;min-height:84px;padding:10px 13px;resize:vertical;line-height:1.5}
 textarea.input.code{font:400 12px/1.55 var(--mono);min-height:340px}
-.input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(255,43,214,.14)}
+.input:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 14%,transparent)}
 select.input{-webkit-appearance:none;appearance:none;padding-right:30px;cursor:pointer;
   background:rgba(0,0,0,.38) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2393a3c8' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 12px center}
 select.input option,select.input optgroup{background:#0b1122}
@@ -102,7 +104,7 @@ input[type=color].input{padding:4px;width:52px;cursor:pointer}
 .seg{display:inline-flex;gap:4px;padding:4px;border-radius:999px;border:1px solid var(--line);background:rgba(11,17,34,.6)}
 .seg button{height:34px;padding:0 16px;border-radius:999px;border:0;cursor:pointer;font:600 13.5px var(--sans);color:var(--muted);background:none;transition:all .2s var(--ease)}
 .seg button:hover{color:var(--text)}
-.seg button[aria-pressed=true]{color:var(--on-accent);background:var(--accent);box-shadow:0 0 18px rgba(255,43,214,.4)}
+.seg button[aria-pressed=true]{color:var(--on-accent);background:var(--accent);box-shadow:0 0 18px color-mix(in srgb,var(--accent) 40%,transparent)}
 
 /* Toast */
 .toast{position:fixed;left:50%;bottom:24px;z-index:60;transform:translate(-50%,12px);opacity:0;pointer-events:none;padding:10px 16px;border-radius:12px;

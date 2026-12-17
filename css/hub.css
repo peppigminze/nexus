@@ -103,8 +103,8 @@ main{position:relative;z-index:1;min-height:calc(100vh - 64px - 70px)}
 }
 
 /* ---------- NEXUS-Farben: jede Fläche eine Farbe ---------- */
-.big{color:var(--nx-magenta);text-shadow:0 0 50px rgba(255,43,214,.35)}
-.authcard{border-color:rgba(255,43,214,.4)}
+.big{color:var(--accent);text-shadow:0 0 50px color-mix(in srgb,var(--accent) 35%,transparent)}
+.authcard{--c:var(--accent);border-color:color-mix(in srgb,var(--accent) 40%,transparent)}
 .authcard::before,.acc::before,.esec::before{content:"";position:absolute;left:20px;right:20px;top:-1px;height:2px;border-radius:2px;background:var(--c,var(--nx-magenta));box-shadow:0 0 12px var(--c,var(--nx-magenta))}
 .acc{--c:var(--nx-violet)}
 .net .stripe{position:absolute;left:0;right:0;top:0;height:3px;background:var(--c);box-shadow:0 0 14px var(--c)}
@@ -112,9 +112,9 @@ main{position:relative;z-index:1;min-height:calc(100vh - 64px - 70px)}
 .net.active{border-color:color-mix(in srgb,var(--c) 55%,transparent)}
 .net h3{color:#fff}
 .net .btn.primary{--c:inherit}
-.newcard{border-color:rgba(255,43,214,.35)}
-.newcard:hover{border-color:var(--nx-magenta)}
-.newcard .plus{color:var(--on-accent);border:0;background:var(--nx-magenta);box-shadow:0 0 26px rgba(255,43,214,.45)}
+.newcard{border-color:color-mix(in srgb,var(--accent) 35%,transparent)}
+.newcard:hover{border-color:var(--accent)}
+.newcard .plus{color:var(--on-accent);border:0;background:var(--accent);box-shadow:0 0 26px color-mix(in srgb,var(--accent) 45%,transparent)}
 .tpl i{color:var(--c,var(--accent));border-color:color-mix(in srgb,var(--c,var(--accent)) 50%,transparent)}
 .tpl button:hover,.tpl button[aria-pressed=true]{border-color:var(--c,var(--accent));background:color-mix(in srgb,var(--c,var(--accent)) 8%,transparent)}
 .drop{border-color:rgba(0,240,255,.35)}
@@ -130,3 +130,4 @@ main{position:relative;z-index:1;min-height:calc(100vh - 64px - 70px)}
 .lnode{display:flex;align-items:center;gap:8px;font:500 13px var(--sans);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lnode i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c)}
 @media (max-width:860px){ .ladd{grid-template-columns:1fr} .ladd .x{display:none} }
+.brand.nx-egg{--nx-ring-x:8px}

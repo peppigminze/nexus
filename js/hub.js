@@ -417,5 +417,6 @@ $('eForm').addEventListener('click', e => {
   markDirty(); renderEditor();
 });
 
+if (window.NXEgg) NXEgg.attach($('brand'), { toast: m => toast(m) });
 route();
 })();
