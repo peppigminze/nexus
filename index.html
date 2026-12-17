@@ -5,19 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>NEXUS · Deine Netze</title>
 <meta name="description" content="NEXUS – baue dein eigenes 3D-Netz aus Projekten, Ideen und Plänen.">
-<meta name="theme-color" content="#05070A">
+<meta name="theme-color" content="#02040a">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/pm.css">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/nexus.css">
 <link rel="stylesheet" href="css/hub.css">
 </head>
 <body>
 <a class="skip" href="#main">Zum Inhalt springen</a>
 <header class="nav">
   <div class="wrap">
-    <a class="logo" href="index.html" aria-label="NEXUS, Start"><i></i><span>nexus<b>.peppigminze</b></span></a>
+    <div class="pmslot" id="pmSlot"></div>
+    <a class="brand" href="index.html" aria-label="NEXUS, Start"><i></i><span>NEXUS</span></a>
     <div class="sp"></div>
     <div class="who" id="who" hidden>
       <span id="whoName"></span>
@@ -32,13 +31,14 @@
   <section id="vAuth" class="view" hidden>
     <div class="wrap auth">
       <div class="hero">
-        <div class="pills"><span class="pill"><span class="d"></span>System online</span><span class="pill">nexus · v2</span></div>
-        <h1 class="big">nexus</h1>
+        <div class="pills"><span class="pill" style="--c:#a8ff1a"><span class="d"></span>System online</span><span class="pill" style="--c:#ff2bd6"><span class="d"></span>3D-Netz</span><span class="pill" style="--c:#00f0ff"><span class="d"></span>Eigene Netze</span></div>
+        <h1 class="big"><span class="rainbow-text">nexus</span></h1>
+        <div class="spectrum" aria-hidden="true"><i style="--c:#ff2bd6"></i><i style="--c:#9d5cff"></i><i style="--c:#00f0ff"></i><i style="--c:#a8ff1a"></i><i style="--c:#ff8a1f"></i></div>
         <p class="lead">Dein Leben als 3D-Netz: Projekte, Ideen und Pläne als leuchtende Knoten. Baue eigene Netze, importiere sie und wechsle mit einem Klick.</p>
         <ul class="feat mono">
-          <li><b>01</b> Konto erstellen – läuft komplett im Browser</li>
-          <li><b>02</b> Netz bauen, importieren oder Vorlage nehmen</li>
-          <li><b>03</b> In der 3D-Karte erkunden, fliegen, fragen</li>
+          <li><b style="color:#ff2bd6">01</b> Konto erstellen – läuft komplett im Browser</li>
+          <li><b style="color:#00f0ff">02</b> Netz bauen, importieren oder Vorlage nehmen</li>
+          <li><b style="color:#a8ff1a">03</b> In der 3D-Karte erkunden, fliegen, fragen</li>
         </ul>
       </div>
       <div class="card authcard">
@@ -120,9 +120,11 @@
   </section>
 </main>
 
-<footer class="foot"><div class="wrap mono"><span>© 2026 peppigminze</span><span>NEXUS · läuft lokal im Browser · <a href="https://peppigminze.com">peppigminze.com</a></span></div></footer>
+<footer class="foot"><div class="wrap mono"><span>© 2026 peppigminze · NEXUS</span><span>läuft lokal im Browser</span></div></footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script src="pm-kit.js"></script>
+<script src="js/theme.js"></script>
 <script src="js/core.js"></script>
 <script src="js/icons.js"></script>
 <script src="js/nets/claude-chat.js"></script>

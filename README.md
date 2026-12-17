@@ -1,6 +1,6 @@
 # NEXUS
 
-Dein Leben als 3D-Netz: Projekte, Ideen und Pläne als leuchtende Knoten. Du kannst eigene Netze bauen, importieren und zwischen ihnen wechseln. Das Design ist dasselbe wie auf [peppigminze.com](https://peppigminze.com).
+Dein Leben als 3D-Netz: Projekte, Ideen und Pläne als leuchtende Knoten. Du kannst eigene Netze bauen, importieren und zwischen ihnen wechseln. NEXUS folgt dem peppigminze Design-Paket: Es hat die gemeinsame Leiste (`pm-kit.js`), selbst gehostete Schriften und das Anleitungs-Fenster. Die eigene Identität sind die Regenbogenfarben des Netzes.
 
 Die App ist rein statisch und braucht keinen Build-Schritt und keinen Server.
 
@@ -21,7 +21,34 @@ Die App ist rein statisch und braucht keinen Build-Schritt und keinen Server.
 | `js/hub.js` | Logik der Startseite und des Editors |
 | `js/nets/claude-chat.js` | Das ursprüngliche **Claude-Chat-Netz** als Vorlage |
 | `js/icons.js` | Icon-Bibliothek für Sektoren und Knoten |
-| `css/pm.css` | Design-Tokens von peppigminze.com (Sora, JetBrains Mono, Mint `#3dffb5`) |
+| `pm-kit.js` | peppigminze-Leiste (PMKit 1.0.0), byte-gleich mit dem Design-Paket. Nicht einzeln ändern |
+| `js/theme.js` | NEXUS-Theme für die Leiste und Texte der Anleitung |
+| `css/nexus.css` | Tokens und Bausteine der Startseite im NEXUS-Regenbogen |
+| `css/fonts.css`, `fonts/`, `lizenzen/` | Sora und JetBrains Mono, selbst gehostet (SIL OFL) |
+
+## Design
+
+Laut Design-Paket gehört Mint allein peppigminze.com. Jede App hat ihren eigenen Farbton. Bei NEXUS sind das genau die Farben des Netzes:
+
+| Rolle | Farbe |
+|---|---|
+| Gaming · Akzent (`accent`) | `#ff2bd6` Magenta |
+| Zukunft | `#9d5cff` Violett |
+| Tools | `#00f0ff` Cyan |
+| Schule | `#a8ff1a` Lime |
+| Arbeit | `#ff8a1f` Orange |
+| Kern | `#cfeeff` |
+| Hintergrund (`bg`) · Fläche (`surface`) | `#02040a` · `#0b1122` |
+
+Magenta ist der Akzent der Leiste (im Farbkatalog noch frei). Der volle Regenbogen erscheint in Marke, Primär-Knöpfen und Sektoren. Neue Sektoren bekommen die Farben in dieser Reihenfolge.
+
+Eintrag für `Apps.md` im Design-Paket:
+
+```js
+// NEXUS · App · Regenbogen auf Nachtschwarz · Einbau: Kopfzeile (container, plain), Karte und Startseite
+theme: { bg: '#02040a', surface: '#0b1122', text: '#e6eeff', muted: '#93a3c8', accent: '#ff2bd6', onAccent: '#02040a',
+  line: 'rgba(147, 163, 200, 0.18)', lineStrong: 'rgba(255, 43, 214, 0.5)', radius: 10 }
+```
 
 ## Konten
 

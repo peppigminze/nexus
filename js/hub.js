@@ -28,6 +28,10 @@ function modal(html, onMount) {
   const f = m.querySelector('input,button,textarea,select'); f && f.focus();
   return close;
 }
+/* peppigminze-Leiste: Hub-Link, Anleitung, Vollbild */
+const kit = window.PMKit ? PMKit.mount({ id: 'nexus-hub', name: 'NEXUS', theme: window.NX_THEME, container: $('pmSlot'), plain: true, compact: '(max-width: 640px)',
+  mode: () => ($('vEdit').hidden ? 'home' : 'menu'), info: window.NX_INFO_HUB, fullscreen: true,
+  buttons: { home: ['info', 'fullscreen'], menu: ['info'], play: [] } }) : null;
 setInterval(() => { $('clock').textContent = 'CH ' + new Date().toLocaleTimeString('de-CH', { hour12: false }); }, 1000);
 
 /* ---------- Router ---------- */
@@ -83,15 +87,15 @@ function miniSvg(net) {
   });
   net.nodes.filter(n => n.parent && pos[n.parent]).forEach((n, j) => { const [px, py] = pos[n.parent]; const a = j * 2.4; pos[n.id] = [px + Math.cos(a) * 13, py + Math.sin(a) * 8]; col[n.id] = col[n.parent]; });
   const line = (a, b, c, o, d) => { if (!pos[a] || !pos[b]) return; out.push(`<line x1="${pos[a][0].toFixed(1)}" y1="${pos[a][1].toFixed(1)}" x2="${pos[b][0].toFixed(1)}" y2="${pos[b][1].toFixed(1)}" stroke="${c}" stroke-opacity="${o}" stroke-width=".8"${d ? ' stroke-dasharray="2 3"' : ''}/>`); };
-  net.links.forEach(([a, b]) => line(a, b, '#8aa39a', .25, true));
+  net.links.forEach(([a, b]) => line(a, b, '#93a3c8', .25, true));
   net.sectors.forEach(s => line('core', 'cat-' + s.key, s.color, .55));
   tops.forEach(n => line('cat-' + n.sector, n.id, col[n.id], .45));
-  net.nodes.filter(n => n.parent).forEach(n => line(n.parent, n.id, col[n.id] || '#3dffb5', .35));
+  net.nodes.filter(n => n.parent).forEach(n => line(n.parent, n.id, col[n.id] || '#ff2bd6', .35));
   const dot = (id, r, c) => { if (!pos[id]) return; const [x, y] = pos[id]; out.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r * 2.6}" fill="${c}" opacity=".12"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${c}"/>`); };
-  net.nodes.filter(n => n.parent).forEach(n => dot(n.id, 1.3, col[n.id] || '#3dffb5'));
+  net.nodes.filter(n => n.parent).forEach(n => dot(n.id, 1.3, col[n.id] || '#ff2bd6'));
   tops.forEach(n => dot(n.id, 2.4, col[n.id]));
   net.sectors.forEach(s => dot('cat-' + s.key, 3.6, s.color));
-  dot('core', 5, '#e4f5ee');
+  dot('core', 5, '#cfeeff');
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${out.join('')}</svg>`;
 }
 
@@ -101,14 +105,16 @@ function renderDash() {
   $('dHello').textContent = 'Hallo, ' + (me.display || me.user);
   const list = Nets.list(me.user), active = Nets.activeId(me.user);
   const tot = list.reduce((a, x) => ({ n: a.n + (x.nodes || 0) + (x.sats || 0), l: a.l + (x.links || 0) }), { n: 0, l: 0 });
-  $('stats').innerHTML = `<span class="pill"><span class="d"></span>${list.length} Netz${list.length === 1 ? '' : 'e'}</span><span class="pill">${tot.n} Knoten</span><span class="pill">${tot.l} Querverbindungen</span><span class="pill">@${esc(me.user)}</span>`;
+  $('stats').innerHTML = `<span class="pill" style="--c:#ff2bd6"><span class="d"></span>${list.length} Netz${list.length === 1 ? '' : 'e'}</span><span class="pill" style="--c:#00f0ff"><span class="d"></span>${tot.n} Knoten</span><span class="pill" style="--c:#a8ff1a"><span class="d"></span>${tot.l} Querverbindungen</span><span class="pill" style="--c:#ff8a1f"><span class="d"></span>@${esc(me.user)}</span>`;
   $('netGrid').innerHTML = list.map(x => {
     const net = Nets.get(me.user, x.id); if (!net) return '';
     const isA = x.id === active;
-    return `<article class="card hover net${isA ? ' active' : ''}" data-id="${esc(x.id)}">
-      <div class="vis">${miniSvg(net)}<div class="badges">${isA ? '<span class="badge"><span class="d"></span>Aktiv</span>' : '<span></span>'}<span class="badge plain">${net.sectors.length} Sektoren</span></div></div>
+    const cols = net.sectors.length ? net.sectors.map(z => z.color) : window.NX_RAINBOW;
+    return `<article class="card hover net${isA ? ' active' : ''}" data-id="${esc(x.id)}" style="--c:${esc(cols[0])}">
+      <div class="stripe">${cols.map(c => `<i style="--c:${esc(c)}"></i>`).join('')}</div>
+      <div class="vis">${miniSvg(net)}<div class="badges">${isA ? '<span class="badge" style="--c:#a8ff1a"><span class="d"></span>Aktiv</span>' : '<span></span>'}<span class="badge plain">${net.sectors.length} Sektoren</span></div></div>
       <div class="body"><h3>${esc(net.name)}</h3><p>${esc(net.description || net.root.desc || 'Noch keine Beschreibung.')}</p>
-        <div class="meta"><span class="tag">${x.nodes} Projekte</span><span class="tag">${x.sats} Satelliten</span><span class="tag">${x.links} Links</span></div></div>
+        <div class="meta"><span class="tag"><i style="--c:#00f0ff"></i>${x.nodes} Projekte</span><span class="tag"><i style="--c:#9d5cff"></i>${x.sats} Satelliten</span><span class="tag"><i style="--c:#ff8a1f"></i>${x.links} Links</span></div></div>
       <div class="foot2"><span class="mono faint small">${relTime(x.updated)}</span>
         <div class="tools">
           <button class="btn icon sm ghost" data-a="edit" title="Bearbeiten" aria-label="${esc(net.name)} bearbeiten">${svgI('tools')}</button>
@@ -141,14 +147,14 @@ $('bNew').onclick = newNetDialog;
 function newNetDialog() {
   const owner = Auth.isOwner(me.user) && window.NX_TEMPLATES && window.NX_TEMPLATES['claude-chat'];
   const opts = [
-    ['starter', 'Starter', 'Zwei Sektoren, ein paar Beispiel-Knoten – zum schnellen Loslegen.', 'bolt'],
-    ['empty', 'Leer', 'Nur der Kern. Du baust alles selbst.', 'core'],
-    ...(owner ? [['claude-chat', 'Claude-Chat-Netz', 'Dein Projekt-Graph aus dem Claude-Chat als frische Kopie.', 'chat']] : [])
+    ['starter', 'Starter', 'Zwei Sektoren, ein paar Beispiel-Knoten – zum schnellen Loslegen.', 'bolt', '#00f0ff'],
+    ['empty', 'Leer', 'Nur der Kern. Du baust alles selbst.', 'core', '#a8ff1a'],
+    ...(owner ? [['claude-chat', 'Claude-Chat-Netz', 'Dein Projekt-Graph aus dem Claude-Chat als frische Kopie.', 'chat', '#ff2bd6']] : [])
   ];
   let pick = 'starter';
-  modal(`<h3>Neues Netz</h3><p class="muted small">Gib ihm einen Namen und wähle, womit du startest.</p>
+  modal(`<div class="lbl">Netz</div><h3>Neues Netz</h3><p class="muted small">Gib ihm einen Namen und wähle, womit du startest.</p>
     <label class="f" style="margin-top:14px">Name<input class="input" id="nName" maxlength="60" value="Mein Netz"></label>
-    <div class="tpl">${opts.map(o => `<button type="button" data-t="${o[0]}" aria-pressed="${o[0] === pick}"><i>${svgI(o[3])}</i><div><b>${o[1]}</b><span>${o[2]}</span></div></button>`).join('')}</div>
+    <div class="tpl">${opts.map(o => `<button type="button" data-t="${o[0]}" style="--c:${o[4]}" aria-pressed="${o[0] === pick}"><i>${svgI(o[3])}</i><div><b>${o[1]}</b><span>${o[2]}</span></div></button>`).join('')}</div>
     <div class="row" style="justify-content:flex-end"><button class="btn ghost" data-x>Abbrechen</button><button class="btn primary" id="nGo">Erstellen →</button></div>`,
   (m, close) => {
     m.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { pick = b.dataset.t; m.querySelectorAll('[data-t]').forEach(x => x.setAttribute('aria-pressed', x === b)); if (pick === 'claude-chat') m.querySelector('#nName').value = 'Claude-Chat-Netz'; });
@@ -165,7 +171,7 @@ function newNetDialog() {
 }
 
 /* ---------- Import ---------- */
-$('bImport').onclick = () => modal(`<h3>Netz importieren</h3><p class="muted small">Eine <span class="mono">.nexus.json</span>-Datei (Export aus NEXUS) oder JSON einfügen. Auch eine Konto-Sicherung mit mehreren Netzen geht.</p>
+$('bImport').onclick = () => modal(`<div class="lbl">Netz</div><h3>Netz importieren</h3><p class="muted small">Eine <span class="mono">.nexus.json</span>-Datei (Export aus NEXUS) oder JSON einfügen. Auch eine Konto-Sicherung mit mehreren Netzen geht.</p>
   <div class="drop" id="iDrop" tabindex="0" style="margin:14px 0"><b>Datei hierher ziehen</b><span>oder klicken zum Auswählen</span></div>
   <label class="f">…oder JSON einfügen<textarea class="input code" id="iTa" style="min-height:140px" spellcheck="false" placeholder='{ "format": "nexus-net", ... }'></textarea></label>
   <div class="err" id="iErr"></div>
@@ -253,7 +259,7 @@ const fld = (label, t, i, f, v, opt = {}) => {
     : `<input class="input sm" ${attrs} value="${esc(v)}" maxlength="${opt.max || 80}" placeholder="${esc(opt.ph || '')}"${opt.type ? ` type="${opt.type}"` : ''}>`;
   return `<label class="f${opt.full ? ' full' : ''}">${label}${tag}</label>`;
 };
-const iconPick = (t, i, cur) => `<div class="f full"><span>Icon</span><div class="iconpick">${ICON_KEYS.map(k => `<button type="button" data-ic="${k}" data-t="${t}" data-i="${esc(i)}" aria-pressed="${k === cur}" title="${k}">${svgI(k)}</button>`).join('')}</div></div>`;
+const iconPick = (t, i, cur, c) => `<div class="f full"><span>Icon</span><div class="iconpick" style="--c:${esc(c || '#ff2bd6')}">${ICON_KEYS.map(k => `<button type="button" data-ic="${k}" data-t="${t}" data-i="${esc(i)}" aria-pressed="${k === cur}" title="${k}">${svgI(k)}</button>`).join('')}</div></div>`;
 const chev = '<span class="chev">›</span>';
 function nodeOptions(selected, withRoot = true) {
   const n = Ed.net; const o = [];
@@ -278,24 +284,24 @@ function renderEditor() {
           <label class="f">Farbe<input class="input sm" type="color" data-t="sector" data-i="${esc(s.key)}" data-f="color" value="${esc(s.color)}"></label></div>
         ${fld('Beschreibung', 'sector', s.key, 'desc', s.desc, { area: 1, full: 1 })}
         ${fld('Tags (mit Komma getrennt)', 'sector', s.key, 'tags', (s.tags || []).join(', '), { max: 300, full: 1 })}
-        ${iconPick('sector', s.key, s.icon)}
+        ${iconPick('sector', s.key, s.icon, s.color)}
         <div class="row"><button class="btn sm" data-act="addNode" data-i="${esc(s.key)}">＋ Projekt in diesem Sektor</button><span class="sp" style="flex:1"></span>
           <button class="btn sm danger" data-act="delSector" data-i="${esc(s.key)}">Sektor löschen</button></div>
       </div></details>`).join('') || '<div class="empty">Noch keine Sektoren. Sektoren sind die grossen Bereiche rund um deinen Kern (z.B. Gaming, Schule, Arbeit).</div>';
 
   const nodeItem = x => {
     const sats = n.nodes.filter(y => y.parent === x.id), s = n.sectors.find(z => z.key === x.sector) || {};
-    return `<details class="item" data-oid="n:${esc(x.id)}"${open('n:' + x.id)}><summary><span class="sw" style="color:${esc(s.color || '#3dffb5')}"></span><span class="nm" data-lbl="node:${esc(x.id)}">${esc(x.name)}</span><span class="sb">${esc(x.sub || '')}${sats.length ? ' · ' + sats.length + ' Satelliten' : ''}</span>${chev}</summary>
+    return `<details class="item" data-oid="n:${esc(x.id)}"${open('n:' + x.id)}><summary><span class="sw" style="color:${esc(s.color || '#ff2bd6')}"></span><span class="nm" data-lbl="node:${esc(x.id)}">${esc(x.name)}</span><span class="sb">${esc(x.sub || '')}${sats.length ? ' · ' + sats.length + ' Satelliten' : ''}</span>${chev}</summary>
       <div class="in">
         <div class="g3">${fld('Name', 'node', x.id, 'name', x.name, { max: 30 })}${fld('Untertitel', 'node', x.id, 'sub', x.sub, { max: 60 })}${fld('Status', 'node', x.id, 'status', x.status, { max: 24, ph: 'IN ARBEIT' })}</div>
         <div class="g2"><label class="f">Sektor<select class="input sm" data-t="node" data-i="${esc(x.id)}" data-f="sector">${n.sectors.map(z => `<option value="${esc(z.key)}"${z.key === x.sector ? ' selected' : ''}>${esc(z.name)}</option>`).join('')}</select></label>
           ${fld('GitHub-Repo (optional, für Live-Commits)', 'node', x.id, 'repo', x.repo || '', { max: 100, ph: 'repo-name' })}</div>
         ${fld('Beschreibung', 'node', x.id, 'desc', x.desc, { area: 1, full: 1 })}
         ${fld('Tags (mit Komma getrennt)', 'node', x.id, 'tags', (x.tags || []).join(', '), { max: 300, full: 1 })}
-        ${iconPick('node', x.id, x.icon)}
+        ${iconPick('node', x.id, x.icon, s.color)}
         <div class="row"><button class="btn sm" data-act="addSat" data-i="${esc(x.id)}">＋ Satellit</button><button class="btn sm" data-act="addLink" data-i="${esc(x.id)}">＋ Verbindung</button><span style="flex:1"></span><button class="btn sm danger" data-act="delNode" data-i="${esc(x.id)}">Löschen</button></div>
       </div></details>` + sats.map(y => `
-      <details class="item sat" data-oid="n:${esc(y.id)}"${open('n:' + y.id)}><summary><span class="sw" style="color:${esc(s.color || '#3dffb5')};width:8px;height:8px"></span><span class="nm" data-lbl="node:${esc(y.id)}">${esc(y.name)}</span><span class="sb">${esc(y.sub || '')}</span>${chev}</summary>
+      <details class="item sat" data-oid="n:${esc(y.id)}"${open('n:' + y.id)}><summary><span class="sw" style="color:${esc(s.color || '#ff2bd6')};width:8px;height:8px"></span><span class="nm" data-lbl="node:${esc(y.id)}">${esc(y.name)}</span><span class="sb">${esc(y.sub || '')}</span>${chev}</summary>
         <div class="in">
           <div class="g3">${fld('Name', 'node', y.id, 'name', y.name, { max: 30 })}${fld('Untertitel', 'node', y.id, 'sub', y.sub, { max: 60 })}
             <label class="f">Hängt an<select class="input sm" data-t="node" data-i="${esc(y.id)}" data-f="parent">${tops.map(z => `<option value="${esc(z.id)}"${z.id === y.parent ? ' selected' : ''}>${esc(z.name)}</option>`).join('')}</select></label></div>
@@ -314,18 +320,18 @@ function renderEditor() {
     || '<div class="empty">Querverbindungen verknüpfen Knoten über Sektoren hinweg – sie machen das Netz lebendig.</div>';
 
   $('eForm').innerHTML = `
-    <div class="card esec"><h2>Netz</h2>
+    <div class="card esec" style="--c:#ff2bd6"><h2>Netz</h2>
       <div class="g2">${fld('Name des Netzes', 'net', '', 'name', n.name, { max: 60 })}${fld('GitHub-Benutzer (optional)', 'net', '', 'ghuser', n.github.user || '', { max: 40, ph: 'z.B. peppigminze' })}</div>
       ${fld('Beschreibung', 'net', '', 'description', n.description, { area: 1, full: 1, max: 400 })}
-      <div class="sechead" style="color:var(--ink)">Kern (Mittelpunkt)</div>
+      <div class="sechead" style="color:#cfeeff">Kern (Mittelpunkt)</div>
       <div class="g3">${fld('Name', 'root', '', 'name', n.root.name, { max: 24 })}${fld('Untertitel', 'root', '', 'sub', n.root.sub, { max: 60 })}${fld('Status', 'root', '', 'status', n.root.status, { max: 24 })}</div>
       ${fld('Beschreibung', 'root', '', 'desc', n.root.desc, { area: 1, full: 1, max: 800 })}
       ${fld('Tags (mit Komma getrennt)', 'root', '', 'tags', (n.root.tags || []).join(', '), { max: 300, full: 1 })}
     </div>
-    <div class="card esec"><h2>Sektoren <small>${n.sectors.length}/12</small></h2>${secHtml}
+    <div class="card esec" style="--c:#9d5cff"><h2>Sektoren <small>${n.sectors.length}/12</small></h2>${secHtml}
       <button class="btn sm" data-act="addSector"${n.sectors.length >= 12 ? ' disabled' : ''}>＋ Sektor</button></div>
-    <div class="card esec"><h2>Projekte &amp; Satelliten <small>${tops.length} + ${n.nodes.length - tops.length}</small></h2>${nodesHtml}</div>
-    <div class="card esec"><h2>Querverbindungen <small>${n.links.length}</small></h2><div class="links">${linksHtml}</div>
+    <div class="card esec" style="--c:#00f0ff"><h2>Projekte &amp; Satelliten <small>${tops.length} + ${n.nodes.length - tops.length}</small></h2>${nodesHtml}</div>
+    <div class="card esec" style="--c:#a8ff1a"><h2>Querverbindungen <small>${n.links.length}</small></h2><div class="links">${linksHtml}</div>
       <button class="btn sm" data-act="addLink" style="margin-top:12px"${n.nodes.length + n.sectors.length < 2 ? ' disabled' : ''}>＋ Verbindung</button></div>
     <div class="sticky"><span class="dirty" hidden>● ungespeichert</span><button class="btn" data-act="save">Speichern</button><button class="btn primary" data-act="saveOpen">Speichern &amp; öffnen →</button></div>`;
   updDirty();

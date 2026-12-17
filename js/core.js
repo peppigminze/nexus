@@ -26,7 +26,11 @@ const uid = (p = '') => p + Date.now().toString(36) + Math.random().toString(36)
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const str = (v, max = 400) => (v == null ? '' : String(v)).slice(0, max);
 const isHex = c => /^#[0-9a-f]{6}$/i.test(c || '');
-const PALETTE = ['#3dffb5', '#3cd7ff', '#b18cff', '#ffc857', '#ff6b8b', '#00f5a0', '#7aa2ff', '#ff9f5a'];
+/* Regenbogen des NEXUS-Netzes (Magenta, Cyan, Lime, Orange, Violett) + Zwischentöne */
+const PALETTE = ['#ff2bd6', '#00f0ff', '#a8ff1a', '#ff8a1f', '#9d5cff', '#ffe14a', '#2b8cff', '#ff4d6d'];
+/* Mint-Farben aus der ersten Version → Regenbogen (Mint gehört peppigminze.com) */
+const OLD2NEW = { '#3dffb5': '#ff2bd6', '#3cd7ff': '#00f0ff', '#b18cff': '#a8ff1a', '#ffc857': '#ff8a1f', '#ff6b8b': '#9d5cff', '#00f5a0': '#ffe14a', '#7aa2ff': '#2b8cff', '#ff9f5a': '#ff4d6d' };
+const LEGACY = { gaming: '#ff2bd6', tools: '#00f0ff', schule: '#a8ff1a', arbeit: '#ff8a1f', zukunft: '#9d5cff' };
 
 /* ---------------- Passwort-Hash (PBKDF2) ---------------- */
 const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
@@ -44,6 +48,7 @@ const Auth = {
   current() {
     const s = ls.get('session', null);
     if (!s || !s.user || s.exp < Date.now() || !this.accounts()[s.user]) return null;
+    Nets.migrate(s.user);
     return Object.assign({ user: s.user }, this.accounts()[s.user]);
   },
   isOwner(user) { return CFG.ownerAccounts.includes(String(user || '').toLowerCase()); },
@@ -67,6 +72,7 @@ const Auth = {
     const h = await hashPw(pw, a.salt);
     if (h.hash !== a.hash) throw new Error('Benutzername oder Passwort stimmt nicht.');
     if (!Nets.list(user).length) Nets.seed(user);
+    Nets.migrate(user);
     this._start(user);
     return user;
   },
@@ -99,8 +105,8 @@ const Model = {
     const n = this.empty('Mein erstes Netz', rootName);
     n.description = 'Startpunkt: zwei Sektoren mit je einem Projekt. Alles frei anpassbar.';
     n.sectors = [
-      { key: 'projekte', name: 'Projekte', color: '#3dffb5', icon: 'code', sub: 'Sektor · Eigene Projekte', status: 'AKTIV', desc: 'Woran ich gerade baue.', tags: [] },
-      { key: 'lernen', name: 'Lernen', color: '#3cd7ff', icon: 'book', sub: 'Sektor · Wissen', status: 'LAUFEND', desc: 'Was ich lerne und üben will.', tags: [] }
+      { key: 'projekte', name: 'Projekte', color: '#ff2bd6', icon: 'code', sub: 'Sektor · Eigene Projekte', status: 'AKTIV', desc: 'Woran ich gerade baue.', tags: [] },
+      { key: 'lernen', name: 'Lernen', color: '#00f0ff', icon: 'book', sub: 'Sektor · Wissen', status: 'LAUFEND', desc: 'Was ich lerne und üben will.', tags: [] }
     ];
     n.nodes = [
       { id: 'erstes-projekt', sector: 'projekte', name: 'ERSTES PROJEKT', sub: 'Idee → Prototyp', status: 'IN ARBEIT', icon: 'bolt', desc: 'Beschreibe hier dein Projekt.', tags: ['Idee'], repo: '' },
@@ -231,6 +237,16 @@ const Nets = {
       const n = this.create(user, Model.starter((acc.display || user).toUpperCase().slice(0, 20)));
       this.setActive(user, n.id);
     }
+  },
+  /* Einmalig: Sektorfarben der Mint-Version auf den Regenbogen umstellen */
+  migrate(user) {
+    if (ls.get(this._k(user, 'mig.rainbow'), false)) return;
+    this.list(user).forEach(x => {
+      const n = this.get(user, x.id); if (!n) return; let ch = false;
+      (n.sectors || []).forEach(s => { const c = String(s.color || '').toLowerCase(); const to = (LEGACY[s.key] && OLD2NEW[c]) ? LEGACY[s.key] : OLD2NEW[c]; if (to) { s.color = to; ch = true; } });
+      if (ch) ls.set(this._k(user, 'net.' + n.id), n);
+    });
+    ls.set(this._k(user, 'mig.rainbow'), true);
   },
   /* Speicher-Namensraum für Map-Zustand (Besuche, Lesezeichen, FX …) pro Konto & Netz */
   scope(user, id) { return P + this._k(user, 'm.' + id + '.'); }
