@@ -26,9 +26,9 @@ const uid = (p = '') => p + Date.now().toString(36) + Math.random().toString(36)
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const str = (v, max = 400) => (v == null ? '' : String(v)).slice(0, max);
 const isHex = c => /^#[0-9a-f]{6}$/i.test(c || '');
-/* Regenbogen des NEXUS-Netzes (Magenta, Cyan, Lime, Orange, Violett) + Zwischentöne */
+/* Die fünf NEXUS-Farben (Magenta, Cyan, Lime, Orange, Violett) + Zwischentöne für mehr Sektoren */
 const PALETTE = ['#ff2bd6', '#00f0ff', '#a8ff1a', '#ff8a1f', '#9d5cff', '#ffe14a', '#2b8cff', '#ff4d6d'];
-/* Mint-Farben aus der ersten Version → Regenbogen (Mint gehört peppigminze.com) */
+/* Mint-Farben aus der ersten Version → NEXUS-Farben (Mint gehört peppigminze.com) */
 const OLD2NEW = { '#3dffb5': '#ff2bd6', '#3cd7ff': '#00f0ff', '#b18cff': '#a8ff1a', '#ffc857': '#ff8a1f', '#ff6b8b': '#9d5cff', '#00f5a0': '#ffe14a', '#7aa2ff': '#2b8cff', '#ff9f5a': '#ff4d6d' };
 const LEGACY = { gaming: '#ff2bd6', tools: '#00f0ff', schule: '#a8ff1a', arbeit: '#ff8a1f', zukunft: '#9d5cff' };
 
@@ -238,7 +238,7 @@ const Nets = {
       this.setActive(user, n.id);
     }
   },
-  /* Einmalig: Sektorfarben der Mint-Version auf den Regenbogen umstellen */
+  /* Einmalig: Sektorfarben der Mint-Version auf die NEXUS-Farben umstellen */
   migrate(user) {
     if (ls.get(this._k(user, 'mig.rainbow'), false)) return;
     this.list(user).forEach(x => {
