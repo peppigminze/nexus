@@ -28,19 +28,17 @@ Die App ist rein statisch und braucht keinen Build-Schritt und keinen Server.
 
 ## Design
 
-Laut Design-Paket gehört Mint allein peppigminze.com. Jede App hat ihren eigenen Farbton. Bei NEXUS sind das genau die Farben des Netzes:
+Laut Design-Paket gehört Mint allein peppigminze.com, jede App hat ihre eigene Farbe. NEXUS nimmt die fünf Sektorfarben des Netzes. Jede Fläche bekommt genau **eine** davon, Verläufe gibt es keine:
 
-| Rolle | Farbe |
-|---|---|
-| Gaming · Akzent (`accent`) | `#ff2bd6` Magenta |
-| Zukunft | `#9d5cff` Violett |
-| Tools | `#00f0ff` Cyan |
-| Schule | `#a8ff1a` Lime |
-| Arbeit | `#ff8a1f` Orange |
-| Kern | `#cfeeff` |
-| Hintergrund (`bg`) · Fläche (`surface`) | `#02040a` · `#0b1122` |
+| Farbe | Wert | Rolle in der Oberfläche | Sektor im Netz |
+|---|---|---|---|
+| Magenta | `#ff2bd6` | Hauptaktion, Akzent der Leiste, Schriftzug | Gaming |
+| Cyan | `#00f0ff` | Öffnen, Importieren, Info, Hinweise | Tools |
+| Lime | `#a8ff1a` | Aktiv, Speichern, Verbinden | Schule |
+| Violett | `#9d5cff` | Bearbeiten, Konto, Satelliten | Zukunft |
+| Orange | `#ff8a1f` | Warnung, Löschen, ungespeichert | Arbeit |
 
-Magenta ist der Akzent der Leiste (im Farbkatalog noch frei). Der volle Regenbogen erscheint in Marke, Primär-Knöpfen und Sektoren. Neue Sektoren bekommen die Farben in dieser Reihenfolge.
+Dazu kommen der Kern `#cfeeff`, der Hintergrund `#02040a` und die Fläche `#0b1122`. Netz-Karten auf der Übersicht wechseln der Reihe nach durch die fünf Farben. Neue Sektoren bekommen sie in derselben Reihenfolge.
 
 Eintrag für `Apps.md` im Design-Paket:
 
@@ -84,6 +82,15 @@ theme: { bg: '#02040a', surface: '#0b1122', text: '#e6eeff', muted: '#93a3c8', a
 ```
 
 Projekte gehören zu einem `sector`. Satelliten hängen über `parent` an einem Projekt. `links` sind Querverbindungen. Dort sind auch `core` und `cat-<sektor>` erlaubt.
+
+## Leistung
+
+- Das Layout wird mit skalarer Mathematik berechnet. Ab 80 Knoten laufen weniger Durchläufe (mindestens 280).
+- Die Abstossung zwischen allen Knotenpaaren läuft pro Bild nur, solange sich etwas bewegt (ab 90 Knoten).
+- Ab 120 Knoten fallen die Deko-Ringe der Satelliten weg, und Verbindungen haben 16 statt 30 Segmente.
+- Der Editor baut die Felder eines Elements erst beim Aufklappen. Verbindungen legst du über ein einzelnes Formular an.
+- Der Ladebildschirm erscheint einmal pro Sitzung. Danach öffnen Netz-Wechsel sofort. Eine Taste oder ein Klick überspringt ihn.
+- `map.html?debug` stellt `window.NX_DEBUG` bereit (Renderer, Szene, Knoten) für eigene Messungen.
 
 ## Karte: Steuerung
 

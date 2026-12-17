@@ -196,6 +196,7 @@ a.ib{text-decoration:none}
 #top{width:min(1280px,calc(100vw - 20px))}
 @media (max-width:1560px){ #top{flex-wrap:wrap;row-gap:6px} .chips{order:5;flex:1 1 100%;justify-content:center} .chips>:first-child{margin-left:0} #mode{top:calc(var(--st) + 96px)} #panel{top:calc(var(--st) + 100px)} }
 .netsw{margin-left:2px}
+.sys{display:none!important}
 .lbl{font-weight:600;letter-spacing:.12em}
 .lbl.root{font-weight:800;letter-spacing:.32em}
 #boot .ttl{font-weight:800;letter-spacing:.42em}
@@ -357,7 +358,6 @@ body.fx-low .sweep{display:none}
     <select id="netSel" aria-label="Netz wechseln" title="Netz wechseln"></select>
   </div>
   <div class="tb">
-    <a class="ib w" id="bAcc" href="index.html" title="Konto & Netze verwalten">KONTO</a>
     <button class="ib" id="bHelp" aria-label="Steuerung anzeigen" aria-expanded="false" title="Steuerung (H)">?</button>
     <button class="ib" id="bSnd" aria-pressed="false" aria-label="Ton einschalten"></button>
     <button class="ib w" id="bPerf" aria-label="Effektstufe wechseln">FX AUTO</button>
@@ -683,6 +683,7 @@ const CORE_FS = `
 
 const addMat = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent:true, opacity, depthWrite:false, blending:THREE.AdditiveBlending, side:THREE.DoubleSide });
 
+const BIG_NET = NODES.length>120;
 const hitMeshes = [];
 const ORD={ sat:0, node:0, nSat:NODES.filter(n=>n.type==='sat').length, nNode:NODES.filter(n=>n.type==='node').length };
 NODES.forEach((n,i)=>{
@@ -708,8 +709,9 @@ NODES.forEach((n,i)=>{
   n.decor = []; // {obj, base, rx, ry, rz}
   const deco=(obj,base,rx,ry,rz)=>{ g.add(obj); n.decor.push({obj,base,rx,ry,rz}); };
   if(n.type==='sat'){
+    if(BIG_NET){} else {
     const arc=new THREE.Mesh(new THREE.RingGeometry(1.7,1.82,40,1,0,Math.PI*1.1),addMat(n.color,.45));
-    arc.rotation.set(Math.random()*3,Math.random()*3,0); deco(arc,.45,.3,.5,0);
+    arc.rotation.set(Math.random()*3,Math.random()*3,0); deco(arc,.45,.3,.5,0); }
   } else if(n.type==='node'){
     const shell=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(1.65,1)),
       new THREE.LineBasicMaterial({color:n.color,transparent:true,opacity:.3,depthWrite:false,blending:THREE.AdditiveBlending}));
@@ -738,7 +740,8 @@ NODES.forEach((n,i)=>{
   const el=document.createElement('div');
   el.className='lbl '+(n.type==='root'?'root':n.type==='hub'?'hub':n.type==='sat'?'sat':'');
   el.style.setProperty('--c',n.hex);
-  el.innerHTML = n.name + (n.type==='node'?`<span class="s">${n.sub}</span>`:'');
+  el.textContent = n.name;
+  if(n.type==='node' && n.sub){ const sp=document.createElement('span'); sp.className='s'; sp.textContent=n.sub; el.appendChild(sp); }
   document.getElementById('labels').appendChild(el);
   n.el=el;
 });
@@ -763,33 +766,40 @@ LK.forEach(l=>{
   l.seed = Math.random();
 });
 const tv=new THREE.Vector3();
-function simulate(alpha){
-  const REP=620;
-  for(let i=0;i<NODES.length;i++) for(let j=i+1;j<NODES.length;j++){
-    const a=NODES[i], b=NODES[j];
-    tv.subVectors(a.p,b.p); let d2=tv.lengthSq();
-    if(d2<.01){ tv.set(Math.random()-.5,Math.random()-.5,Math.random()-.5); d2=.01; }
-    const f=REP*alpha/d2; tv.normalize().multiplyScalar(f);
-    a.v.add(tv); b.v.sub(tv);
+/* Kräfte-Layout. pairs=false spart die O(n²)-Abstossung, wenn sich nichts bewegt. */
+function simulate(alpha,pairs=true){
+  const N=NODES.length, REP=620*alpha;
+  if(pairs) for(let i=0;i<N;i++){
+    const a=NODES[i], ap=a.p, av=a.v;
+    for(let j=i+1;j<N;j++){
+      const b=NODES[j], bp=b.p;
+      let dx=ap.x-bp.x, dy=ap.y-bp.y, dz=ap.z-bp.z, d2=dx*dx+dy*dy+dz*dz;
+      if(d2>160000) continue;                 // > 400 Einheiten: Kraft vernachlässigbar
+      if(d2<.01){ dx=Math.random()-.5; dy=Math.random()-.5; dz=Math.random()-.5; d2=.01; }
+      const k=REP/(d2*(Math.sqrt(dx*dx+dy*dy+dz*dz)||1e-6));
+      dx*=k; dy*=k; dz*=k;
+      av.x+=dx; av.y+=dy; av.z+=dz; const bv=b.v; bv.x-=dx; bv.y-=dy; bv.z-=dz;
+    }
   }
-  for(const l of LK){
-    tv.subVectors(l.b.p,l.a.p); const d=tv.length()||.01;
-    tv.multiplyScalar((d-l.rest)/d*l.k*alpha);
-    l.a.v.addScaledVector(tv,.5); l.b.v.addScaledVector(tv,-.5);
+  for(let i=0;i<LK.length;i++){
+    const l=LK[i], A=l.a.p, B=l.b.p;
+    let dx=B.x-A.x, dy=B.y-A.y, dz=B.z-A.z; const d=Math.sqrt(dx*dx+dy*dy+dz*dz)||.01;
+    const k=(d-l.rest)/d*l.k*alpha*.5; dx*=k; dy*=k; dz*=k;
+    const av=l.a.v, bv=l.b.v; av.x+=dx; av.y+=dy; av.z+=dz; bv.x-=dx; bv.y-=dy; bv.z-=dz;
   }
-  for(const n of NODES){
-    if(n===ROOT){ n.p.set(0,0,0); n.v.set(0,0,0); continue; }
-    // ellipsoide "Gehirn"-Hülle: breit, etwas flacher, leicht länglich
-    n.v.x -= n.p.x*.0035*alpha; n.v.y -= n.p.y*.009*alpha; n.v.z -= n.p.z*.005*alpha;
-    // leichtes Brown'sches Zittern → lebendige, nie ganz starre Struktur
-    n.v.x += (Math.random()-.5)*.06*alpha; n.v.y += (Math.random()-.5)*.06*alpha; n.v.z += (Math.random()-.5)*.06*alpha;
-    if(n.home){ n.v.x+=(n.home.x-n.p.x)*.018; n.v.y+=(n.home.y-n.p.y)*.018; n.v.z+=(n.home.z-n.p.z)*.018; }
-    if(n.dragT){ n.p.lerp(n.dragT,.35); n.v.set(0,0,0); continue; }
+  for(let i=0;i<N;i++){
+    const n=NODES[i], p=n.p, v=n.v;
+    if(n===ROOT){ p.set(0,0,0); v.set(0,0,0); continue; }
+    v.x -= p.x*.0035*alpha; v.y -= p.y*.009*alpha; v.z -= p.z*.005*alpha;
+    v.x += (Math.random()-.5)*.06*alpha; v.y += (Math.random()-.5)*.06*alpha; v.z += (Math.random()-.5)*.06*alpha;
+    const h=n.home; if(h){ v.x+=(h.x-p.x)*.018; v.y+=(h.y-p.y)*.018; v.z+=(h.z-p.z)*.018; }
+    if(n.dragT){ p.lerp(n.dragT,.35); v.set(0,0,0); continue; }
     const dmp=n.wob>0?lerp(.62,.9,n.wob):.62;
-    n.v.multiplyScalar(dmp); n.v.clampLength(0,n.wob>0?9:6); n.p.add(n.v);
+    v.multiplyScalar(dmp); v.clampLength(0,n.wob>0?9:6); p.add(v);
   }
 }
-for(let i=0;i<900;i++) simulate(lerp(1,.06,i/900));
+const ITERS = NODES.length<=80 ? 900 : Math.max(280, Math.round(900*80/NODES.length));
+for(let i=0;i<ITERS;i++) simulate(lerp(1,.06,i/ITERS));
 /* Kamera an die Netzgrösse anpassen: kleine Netze näher, grosse weiter weg */
 const GRAPH_R=Math.max(1,...NODES.map(n=>n.p.length()));
 const VIEW_K=clamp(GRAPH_R/GRAPH_REF,.38,1.6); HOME_POS.multiplyScalar(VIEW_K);
@@ -820,7 +830,7 @@ dendrites.frustumCulled=false; scene.add(dendrites);
 /* =====================================================================
    LINKS — Kamera-ausgerichtete Ribbons mit Energie-Shader
    ===================================================================== */
-const SEG = 30;
+const SEG = BIG_NET ? 16 : 30;
 const LINK_VS = `
   attribute float aT; attribute float aS; varying float vT; varying float vS; varying float vZ;
   void main(){ vT=aT; vS=aS; vec4 mv=modelViewMatrix*vec4(position,1.); vZ=-mv.z; gl_Position=projectionMatrix*mv; }`;
@@ -958,6 +968,7 @@ composer.addPass(finalPass);
    STATE
    ===================================================================== */
 const clock = new THREE.Clock();
+if(new URLSearchParams(location.search).has('debug')) window.NX_DEBUG={ renderer, scene, NODES, LK, get perf(){ return PERF; } };
 const $ = id => document.getElementById(id);
 const store = {
   get(k,d){ try{ const v=localStorage.getItem(NX.Nets.scope(ME.user,NETID)+k); return v===null?d:JSON.parse(v); }catch(e){ return d; } },
@@ -1459,7 +1470,7 @@ function renderGit(n){
   const gh=GH.data[n.id], h=$('pGitH'), b=$('pGit');
   if(!gh){ h.hidden=b.hidden=true; return; }
   h.hidden=b.hidden=false;
-  h.innerHTML=`GITHUB <span class="gsrc ${GH.source}">${GH.source==='live'?'LIVE':'SNAPSHOT 23.09.'}</span>`;
+  h.innerHTML=`GITHUB <span class="gsrc ${GH.source}">${GH.source==='live'?'LIVE':'SNAPSHOT'+(GH_SNAP.at?' '+GH_SNAP.at.slice(8,10)+'.'+GH_SNAP.at.slice(5,7)+'.':'')}</span>`;
   const mx=Math.max(1,...gh.days);
   b.innerHTML=`<div class="spark" role="img" aria-label="Commits der letzten 21 Tage">${gh.days.map(v=>`<i class="${v?'on':''}" style="height:${Math.max(7,v/mx*100)}%"></i>`).join('')}</div>
     <div class="gmeta"><span>${esc(GH_USER)}/${esc(GH_REPOS[n.id])}</span><span>Signal ${Math.round(gh.act*100)}%</span></div>`+
@@ -1518,7 +1529,7 @@ const chipsEl=$('chips');
 catKeys.forEach(k=>{
   const b=document.createElement('button'); b.className='chip'; b.dataset.k=k; b.style.setProperty('--c',CATS[k].color);
   b.setAttribute('aria-pressed','true');
-  b.innerHTML=`<span class="d"></span>${CATS[k].name.toUpperCase()}`;
+  b.innerHTML=`<span class="d"></span>${esc(CATS[k].name.toUpperCase())}`;
   b.onclick=e=>{
     if(focusCat) exitFocus(false);
     if(e.shiftKey || e.altKey){ catKeys.forEach(c=>catOn[c]=c===k); } else catOn[k]=!catOn[k];
@@ -1628,7 +1639,7 @@ const Term=(()=>{
     help:{d:'diese Übersicht',f:()=>lines(Object.entries(CMDS).filter(([,v])=>!v.h).map(([k,v])=>`<span class="acc">${esc(pad(k+(v.a?' '+v.a:''),24))}</span><span class="dim">${v.d}</span>`))},
     goto:{a:'<node>',d:'zu einem Node fliegen',f:a=>{ const n=findNode(a.join(' ')); if(!n) return err(`Node "${esc(a.join(' '))}" nicht gefunden – ls zeigt alle`); select(n); line(`→ Kurs auf ${col(n,n.name)} gesetzt`,'ok'); }},
     ls:{a:'[sektor]',d:'Nodes auflisten',f:a=>{ const ks=a[0]?[findCat(a[0])].filter(Boolean):catKeys; if(!ks.length) return err('Unbekannter Sektor');
-      const o=[]; ks.forEach(k=>{ o.push(`<span style="color:${CATS[k].color}">■ ${CATS[k].name.toUpperCase()}</span>`);
+      const o=[]; ks.forEach(k=>{ o.push(`<span style="color:${CATS[k].color}">■ ${esc(CATS[k].name.toUpperCase())}</span>`);
         NODES.filter(n=>n.cat===k&&n.type==='node').forEach(p=>{ o.push(`  ├─ ${col(p,pad(p.name,17))}<span class="dim">${esc(p.sub)}</span>`); NODES.filter(s=>s.pid===p.id).forEach(s=>o.push(`  │    · <span class="dim">${esc(s.name)}</span>`)); }); }); lines(o); }},
     links:{a:'<node>',d:'Verbindungen eines Nodes',f:a=>{ const n=findNode(a.join(' '))||selected; if(!n) return err('Welcher Node? z.B. links blackout');
       line(`${col(n,n.name)} – ${ADJ.get(n).size} Verbindungen`); lines([...ADJ.get(n)].map(m=>`  ⟷ ${col(m,m.name)}`)); }},
@@ -1637,9 +1648,9 @@ const Term=(()=>{
       if(a[0]==='all'){ catKeys.forEach(k=>catOn[k]=true); } else if(a[0]==='none'){ catKeys.forEach(k=>catOn[k]=false); }
       else { const ks=a.map(findCat).filter(Boolean); if(!ks.length) return err('Unbekannter Sektor'); catKeys.forEach(k=>catOn[k]=ks.includes(k)); }
       syncChips(); if(selected && !nodeVisible(selected)) deselect(); line('Filter aktiv: '+catKeys.filter(k=>catOn[k]).join(', ')||'keiner','ok'); }},
-    focus:{a:'<sektor|off>',d:'Sektor isolieren',f:a=>{ if(!a[0]||a[0]==='off'){ exitFocus(); return line('Fokus aufgehoben','ok'); } const k=findCat(a[0]); if(!k) return err('Unbekannter Sektor'); enterFocus(k); line(`Sektor ${CATS[k].name} isoliert`,'ok'); }},
+    focus:{a:'<sektor|off>',d:'Sektor isolieren',f:a=>{ if(!a[0]||a[0]==='off'){ exitFocus(); return line('Fokus aufgehoben','ok'); } const k=findCat(a[0]); if(!k) return err('Unbekannter Sektor'); enterFocus(k); line(`Sektor ${esc(CATS[k].name)} isoliert`,'ok'); }},
     ping:{a:'[node]',d:'Puls durchs Netz senden',f:a=>{ const n=a.length?findNode(a.join(' ')):null; pulsePing(n?n.pos:controls.target, n?n.hex:null); line('Puls ausgesendet ◉','ok'); }},
-    git:{a:'[node]',d:'GitHub-Aktivität',f:a=>{ const src=GH.source==='live'?'LIVE':'SNAPSHOT 23.09.2026';
+    git:{a:'[node]',d:'GitHub-Aktivität',f:a=>{ const src=GH.source==='live'?'LIVE':'SNAPSHOT'+(GH_SNAP.at?' '+GH_SNAP.at:'');
       if(a.length){ const n=findNode(a.join(' ')); const gh=n&&GH.data[n.id]; if(!gh) return err('Für diesen Node ist kein Repo verknüpft');
         line(`${col(n,n.name)}  ${esc(GH_USER)}/${esc(GH_REPOS[n.id])}  <span class="dim">[${src}]</span>`);
         lines(gh.commits.slice(0,8).map(c=>`  <span class="acc">${pad(relT(c[0]),6)}</span> ${esc(c[1])}`)); return; }
@@ -1648,7 +1659,7 @@ const Term=(()=>{
     stats:{d:'Systemwerte',f:()=>lines([
       `nodes      ${NODES.filter(nodeVisible).length}/${NODES.length}`,`edges      ${LK.length}`,`dendriten  ${DEND.length}`,
       `fps        ${Math.round(fpsS)}`,`fx         ${PERF.mode} → ${PERF.tier}`,`audio      ${Sound.muted?'aus':'an'} · ${BPM} bpm`,
-      `repo       ${GH.source}`,`uptime     ${hms(booted?clock.elapsedTime-bootT:0)}`,`fokus      ${selected?selected.name:'—'}${focusCat?' · Sektor '+CATS[focusCat].name:''}`])},
+      `repo       ${GH.source}`,`uptime     ${hms(booted?clock.elapsedTime-bootT:0)}`,`fokus      ${esc(selected?selected.name:'—')}${focusCat?' · Sektor '+esc(CATS[focusCat].name):''}`])},
     perf:{a:'[auto|high|mid|low]',d:'Effektstufe',f:a=>{ if(!['auto','high','mid','low'].includes(a[0])) return line(`fx: ${PERF.mode} (aktiv ${PERF.tier})`); setPerfMode(a[0]); line('fx → '+a[0],'ok'); }},
     sound:{a:'[on|off]',d:'Audio schalten',f:a=>{ if(a[0]==='on') Sound.set(false); else if(a[0]==='off') Sound.set(true); else Sound.toggle(); line('audio: '+(Sound.muted?'aus':'an'),'ok'); }},
     cine:{d:'Kinofahrt starten',f:()=>{ if(reduced) return err('Reduzierte Bewegung ist aktiv'); close(); if(selected){ selected=null; closePanel(); } if(focusCat) exitFocus(false); setTimeout(()=>startCine(true),250); }},
@@ -1739,17 +1750,20 @@ let spawnStart=Infinity, booted=false, bootT=0, leet=false;
     spawnStart=clock.elapsedTime; setTimeout(showHint,2500);
     if(bootView()) return; if(reduced) flyTo(()=>new THREE.Vector3(), HOME_POS, HOME_POS.length(), 3.2, true); else startCine(false,'boot'); };
   $('boot').addEventListener('click',finish);
+  addEventListener('keydown',function sk(){ removeEventListener('keydown',sk); finish(); });
+  let seen=false; try{ seen=sessionStorage.getItem('nexus.booted')==='1'; sessionStorage.setItem('nexus.booted','1'); }catch(e){}
+  if(seen){ finish(); return; }
   if(reduced){ finish(); return; }
   const tick=()=>{
     if(booted) return;
     if(i<BOOT.length){
       const [a,b]=BOOT[i]; const d=document.createElement('div'); d.className='ln';
-      d.innerHTML='&gt; '+a+' '+'.'.repeat(Math.max(3,28-a.length))+' <b>'+b+'</b>';
+      d.innerHTML='&gt; '+esc(a)+' '+'.'.repeat(Math.max(3,28-a.length))+' <b>'+esc(b)+'</b>';
       box.appendChild(d); i++; prog.style.width=(i/BOOT.length*100)+'%';
-      setTimeout(tick, 200+Math.random()*110);
-    } else setTimeout(finish,350);
+      setTimeout(tick, 110+Math.random()*60);
+    } else setTimeout(finish,220);
   };
-  setTimeout(tick,300);
+  setTimeout(tick,150);
 })();
 const hud=(id,v)=>{ const e=$(id); if(e && e.textContent!==String(v)) e.textContent=v; };
 const hms2=s=>[s/3600|0,(s/60|0)%60,s%60|0].map(x=>String(x).padStart(2,'0')).join(':');
@@ -1767,15 +1781,19 @@ const ret=$('ret'), frustum=new THREE.Frustum(), _pm=new THREE.Matrix4(), _sph=n
 let fpsS=60, hudT=0, glitchT=0;
 const tanHalf=()=>Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
 
+let wobAny=false;
+const SIM_SMALL = NODES.length<=90;
+let SIM_PAIRS = true;
 function frame(){
   requestAnimationFrame(frame);
+  SIM_PAIRS = SIM_SMALL || wobAny; wobAny=false;
   const rawDt=clock.getDelta(), dt=Math.min(rawDt,.05), t=clock.elapsedTime;
   const beat=reduced?0:Sound.beatEnv();
   const hiFX=PERF.tier==='high', cfg=PERF.cfg;
 
   // --- Simulation (+ Drag zieht Nachbarn mit), Schweben, Spawn
   if(drag){ _dv.subVectors(drag.n.p,drag.n.home); ADJ.get(drag.n).forEach(m=>{ if(m!==ROOT && !m.dragT) m.v.addScaledVector(_dv,.012); }); }
-  simulate(.03);
+  simulate(.03, SIM_PAIRS || !!drag);
   for(const n of NODES){
     const sp=clamp((t-spawnStart-n.order*.09)/1.3,0,1);
     n.spawn=E.outExpo(sp);
@@ -1783,7 +1801,7 @@ function frame(){
     _proj.set(Math.sin(t*.53+n.ph[0])*amp, Math.sin(t*.41+n.ph[1])*amp*.9, Math.cos(t*.47+n.ph[2])*amp).multiplyScalar(fs).add(n.p);
     const origin = n.parent ? n.parent.pos : ROOT.pos;
     n.pos.lerpVectors(n===ROOT?_proj:origin, _proj, n===ROOT?1:n.spawn);
-    n.wob=Math.max(0,n.wob-dt*.45);
+    n.wob=Math.max(0,n.wob-dt*.45); if(n.wob>0) wobAny=true;
   }
 
   // --- Hover
@@ -2458,11 +2476,11 @@ $('tlR').addEventListener('input',e=>{ TL.play=false; $('tlP').textContent='▶'
   A('mark',{a:'<name>',d:'Perspektive als Lesezeichen merken',f:a=>{ const k=(a[0]||'').replace(/[^a-z0-9äöü_-]/g,''); if(!k) return T.err('Name fehlt, z.B. mark portfolio');
     Mem.data.marks[k]=viewState(); memSave(); T.line(`Lesezeichen „${esc(k)}“ gespeichert`,'ok'); }});
   A('marks',{d:'Lesezeichen anzeigen',f:()=>{ const e=Object.entries(Mem.data.marks).filter(([,v])=>v); if(!e.length) return T.line('Noch keine Lesezeichen – mark <name>','dim');
-    T.lines(e.map(([k,v])=>`  <span class="acc">${pad(k,16)}</span><span class="dim">${v.n&&byId[v.n]?byId[v.n].name:'Übersicht'}${v.f?' · Sektor '+v.f:''}</span>`)); }});
+    T.lines(e.map(([k,v])=>`  <span class="acc">${pad(k,16)}</span><span class="dim">${v.n&&byId[v.n]?esc(byId[v.n].name):'Übersicht'}${v.f?' · Sektor '+esc(v.f):''}</span>`)); }});
   A('export',{d:'Screenshot als hochaufgelöstes PNG',f:()=>{ T.close(); setTimeout(exportPNG,450); }});
   A('uplink',{d:'verbundene Geräte',f:async()=>{ await capReady; if(!CAP.room) return T.err('Uplink gibt es nur in der Claude-Ansicht – im Browser nicht verfügbar.');
     const g=[...Ghost.map.values()]; if(!g.length) return T.line('Kein zweites Gerät verbunden – öffne NEXUS z.B. auf dem Handy.','dim');
-    T.lines(g.map(x=>`  ${x.isMe?(x.dev==='mobile'?'Dein Handy':'Dein Desktop'):'Besucher'}  <span class="dim">${x.sel?'bei '+x.sel.name:'frei unterwegs'}</span>`)); }});
+    T.lines(g.map(x=>`  ${x.isMe?(x.dev==='mobile'?'Dein Handy':'Dein Desktop'):'Besucher'}  <span class="dim">${x.sel?'bei '+esc(x.sel.name):'frei unterwegs'}</span>`)); }});
   A('follow',{d:'zur Perspektive des anderen Geräts springen',f:()=>{ if(!followGhost()) T.err('Kein Geist im Graph.'); else T.line('Folge dem Uplink …','ok'); }});
 })();
 

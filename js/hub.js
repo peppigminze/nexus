@@ -32,7 +32,8 @@ function modal(html, onMount) {
 const kit = window.PMKit ? PMKit.mount({ id: 'nexus-hub', name: 'NEXUS', theme: window.NX_THEME, container: $('pmSlot'), plain: true, compact: '(max-width: 640px)',
   mode: () => ($('vEdit').hidden ? 'home' : 'menu'), info: window.NX_INFO_HUB, fullscreen: true,
   buttons: { home: ['info', 'fullscreen'], menu: ['info'], play: [] } }) : null;
-setInterval(() => { $('clock').textContent = 'CH ' + new Date().toLocaleTimeString('de-CH', { hour12: false }); }, 1000);
+const tickClock = () => { $('clock').textContent = 'CH ' + new Date().toLocaleTimeString('de-CH', { hour12: false }); };
+tickClock(); setInterval(tickClock, 1000);
 
 /* ---------- Router ---------- */
 let me = null;
@@ -106,22 +107,23 @@ function renderDash() {
   const list = Nets.list(me.user), active = Nets.activeId(me.user);
   const tot = list.reduce((a, x) => ({ n: a.n + (x.nodes || 0) + (x.sats || 0), l: a.l + (x.links || 0) }), { n: 0, l: 0 });
   $('stats').innerHTML = `<span class="pill" style="--c:#ff2bd6"><span class="d"></span>${list.length} Netz${list.length === 1 ? '' : 'e'}</span><span class="pill" style="--c:#00f0ff"><span class="d"></span>${tot.n} Knoten</span><span class="pill" style="--c:#a8ff1a"><span class="d"></span>${tot.l} Querverbindungen</span><span class="pill" style="--c:#ff8a1f"><span class="d"></span>@${esc(me.user)}</span>`;
-  $('netGrid').innerHTML = list.map(x => {
+  const TONES = ['#ff2bd6', '#00f0ff', '#a8ff1a', '#ff8a1f', '#9d5cff'];
+  $('netGrid').innerHTML = list.map((x, ix) => {
     const net = Nets.get(me.user, x.id); if (!net) return '';
     const isA = x.id === active;
-    const cols = net.sectors.length ? net.sectors.map(z => z.color) : window.NX_RAINBOW;
-    return `<article class="card hover net${isA ? ' active' : ''}" data-id="${esc(x.id)}" style="--c:${esc(cols[0])}">
-      <div class="stripe">${cols.map(c => `<i style="--c:${esc(c)}"></i>`).join('')}</div>
+    const tone = TONES[ix % TONES.length];
+    return `<article class="card hover net${isA ? ' active' : ''}" data-id="${esc(x.id)}" style="--c:${tone}">
+      <div class="stripe"></div>
       <div class="vis">${miniSvg(net)}<div class="badges">${isA ? '<span class="badge" style="--c:#a8ff1a"><span class="d"></span>Aktiv</span>' : '<span></span>'}<span class="badge plain">${net.sectors.length} Sektoren</span></div></div>
       <div class="body"><h3>${esc(net.name)}</h3><p>${esc(net.description || net.root.desc || 'Noch keine Beschreibung.')}</p>
         <div class="meta"><span class="tag"><i style="--c:#00f0ff"></i>${x.nodes} Projekte</span><span class="tag"><i style="--c:#9d5cff"></i>${x.sats} Satelliten</span><span class="tag"><i style="--c:#ff8a1f"></i>${x.links} Links</span></div></div>
       <div class="foot2"><span class="mono faint small">${relTime(x.updated)}</span>
         <div class="tools">
-          <button class="btn icon sm ghost" data-a="edit" title="Bearbeiten" aria-label="${esc(net.name)} bearbeiten">${svgI('tools')}</button>
-          <button class="btn icon sm ghost" data-a="export" title="Exportieren" aria-label="${esc(net.name)} exportieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg></button>
-          <button class="btn icon sm ghost" data-a="dup" title="Duplizieren" aria-label="${esc(net.name)} duplizieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button>
-          <button class="btn icon sm ghost" data-a="del" title="Löschen" aria-label="${esc(net.name)} löschen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
-          <a class="btn sm primary mono" href="map.html?net=${encodeURIComponent(x.id)}" data-a="open">▶ Öffnen</a>
+          <button class="btn icon sm ghost tone violet" data-a="edit" title="Bearbeiten" aria-label="${esc(net.name)} bearbeiten">${svgI('tools')}</button>
+          <button class="btn icon sm ghost tone cyan" data-a="export" title="Exportieren" aria-label="${esc(net.name)} exportieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg></button>
+          <button class="btn icon sm ghost tone lime" data-a="dup" title="Duplizieren" aria-label="${esc(net.name)} duplizieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button>
+          <button class="btn icon sm ghost tone orange" data-a="del" title="Löschen" aria-label="${esc(net.name)} löschen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
+          <a class="btn sm primary mono" style="--c:${tone}" href="map.html?net=${encodeURIComponent(x.id)}" data-a="open">▶ Öffnen</a>
         </div></div>
     </article>`;
   }).join('') + `<button class="card newcard" id="bNew2"><div><div class="plus">＋</div><b>Neues Netz</b><span class="small">Leer, Starter oder Vorlage</span></div></button>`;
@@ -215,7 +217,7 @@ $('bDelAcc').onclick = () => {
 const Ed = { net: null, dirty: false, mode: 'form', open: new Set() };
 function openEditor(id) {
   Ed.net = JSON.parse(JSON.stringify(Nets.get(me.user, id)));
-  Ed.dirty = false; Ed.open = new Set(); setEdMode('form');
+  Ed.dirty = false; Ed.open = new Set(); Ed.linkFrom = ''; setEdMode('form');
   $('vEdit').hidden = false; renderEditor();
 }
 function markDirty() { Ed.dirty = true; updDirty(); }
@@ -274,50 +276,67 @@ function nodeOptions(selected, withRoot = true) {
   });
   return o.join('');
 }
-function renderEditor() {
-  const n = Ed.net, open = id => Ed.open.has(id) ? ' open' : '';
-  const tops = n.nodes.filter(x => !x.parent);
-  const secHtml = n.sectors.map((s, i) => `
-    <details class="item" data-oid="s:${esc(s.key)}"${open('s:' + s.key)}><summary><span class="sw" style="color:${esc(s.color)}"></span><span class="nm" data-lbl="sector:${esc(s.key)}">${esc(s.name)}</span><span class="sb">${tops.filter(x => x.sector === s.key).length} Projekte · ${esc(s.status || '')}</span>${chev}</summary>
-      <div class="in">
-        <div class="g4">${fld('Name', 'sector', s.key, 'name', s.name, { max: 30 })}${fld('Status', 'sector', s.key, 'status', s.status, { max: 24, ph: 'AKTIV' })}${fld('Untertitel', 'sector', s.key, 'sub', s.sub, { max: 60, ph: 'Sektor · …' })}
+/* Felder eines Elements: erst beim Aufklappen gebaut (grosse Netze bleiben leicht) */
+function secBody(s) {
+  return `<div class="g4">${fld('Name', 'sector', s.key, 'name', s.name, { max: 30 })}${fld('Status', 'sector', s.key, 'status', s.status, { max: 24, ph: 'AKTIV' })}${fld('Untertitel', 'sector', s.key, 'sub', s.sub, { max: 60, ph: 'Sektor · …' })}
           <label class="f">Farbe<input class="input sm" type="color" data-t="sector" data-i="${esc(s.key)}" data-f="color" value="${esc(s.color)}"></label></div>
         ${fld('Beschreibung', 'sector', s.key, 'desc', s.desc, { area: 1, full: 1 })}
         ${fld('Tags (mit Komma getrennt)', 'sector', s.key, 'tags', (s.tags || []).join(', '), { max: 300, full: 1 })}
         ${iconPick('sector', s.key, s.icon, s.color)}
-        <div class="row"><button class="btn sm" data-act="addNode" data-i="${esc(s.key)}">＋ Projekt in diesem Sektor</button><span class="sp" style="flex:1"></span>
-          <button class="btn sm danger" data-act="delSector" data-i="${esc(s.key)}">Sektor löschen</button></div>
-      </div></details>`).join('') || '<div class="empty">Noch keine Sektoren. Sektoren sind die grossen Bereiche rund um deinen Kern (z.B. Gaming, Schule, Arbeit).</div>';
-
-  const nodeItem = x => {
-    const sats = n.nodes.filter(y => y.parent === x.id), s = n.sectors.find(z => z.key === x.sector) || {};
-    return `<details class="item" data-oid="n:${esc(x.id)}"${open('n:' + x.id)}><summary><span class="sw" style="color:${esc(s.color || '#ff2bd6')}"></span><span class="nm" data-lbl="node:${esc(x.id)}">${esc(x.name)}</span><span class="sb">${esc(x.sub || '')}${sats.length ? ' · ' + sats.length + ' Satelliten' : ''}</span>${chev}</summary>
-      <div class="in">
-        <div class="g3">${fld('Name', 'node', x.id, 'name', x.name, { max: 30 })}${fld('Untertitel', 'node', x.id, 'sub', x.sub, { max: 60 })}${fld('Status', 'node', x.id, 'status', x.status, { max: 24, ph: 'IN ARBEIT' })}</div>
+        <div class="row"><button class="btn sm tone cyan" data-act="addNode" data-i="${esc(s.key)}">＋ Projekt in diesem Sektor</button><span class="sp" style="flex:1"></span>
+          <button class="btn sm danger" data-act="delSector" data-i="${esc(s.key)}">Sektor löschen</button></div>`;
+}
+function nodeBody(x) {
+  const n = Ed.net, s = n.sectors.find(z => z.key === x.sector) || {};
+  return `<div class="g3">${fld('Name', 'node', x.id, 'name', x.name, { max: 30 })}${fld('Untertitel', 'node', x.id, 'sub', x.sub, { max: 60 })}${fld('Status', 'node', x.id, 'status', x.status, { max: 24, ph: 'IN ARBEIT' })}</div>
         <div class="g2"><label class="f">Sektor<select class="input sm" data-t="node" data-i="${esc(x.id)}" data-f="sector">${n.sectors.map(z => `<option value="${esc(z.key)}"${z.key === x.sector ? ' selected' : ''}>${esc(z.name)}</option>`).join('')}</select></label>
           ${fld('GitHub-Repo (optional, für Live-Commits)', 'node', x.id, 'repo', x.repo || '', { max: 100, ph: 'repo-name' })}</div>
         ${fld('Beschreibung', 'node', x.id, 'desc', x.desc, { area: 1, full: 1 })}
         ${fld('Tags (mit Komma getrennt)', 'node', x.id, 'tags', (x.tags || []).join(', '), { max: 300, full: 1 })}
         ${iconPick('node', x.id, x.icon, s.color)}
-        <div class="row"><button class="btn sm" data-act="addSat" data-i="${esc(x.id)}">＋ Satellit</button><button class="btn sm" data-act="addLink" data-i="${esc(x.id)}">＋ Verbindung</button><span style="flex:1"></span><button class="btn sm danger" data-act="delNode" data-i="${esc(x.id)}">Löschen</button></div>
-      </div></details>` + sats.map(y => `
-      <details class="item sat" data-oid="n:${esc(y.id)}"${open('n:' + y.id)}><summary><span class="sw" style="color:${esc(s.color || '#ff2bd6')};width:8px;height:8px"></span><span class="nm" data-lbl="node:${esc(y.id)}">${esc(y.name)}</span><span class="sb">${esc(y.sub || '')}</span>${chev}</summary>
-        <div class="in">
-          <div class="g3">${fld('Name', 'node', y.id, 'name', y.name, { max: 30 })}${fld('Untertitel', 'node', y.id, 'sub', y.sub, { max: 60 })}
+        <div class="row"><button class="btn sm tone violet" data-act="addSat" data-i="${esc(x.id)}">＋ Satellit</button><button class="btn sm tone lime" data-act="addLink" data-i="${esc(x.id)}">＋ Verbindung</button><span style="flex:1"></span><button class="btn sm danger" data-act="delNode" data-i="${esc(x.id)}">Löschen</button></div>`;
+}
+function satBody(y) {
+  const tops = Ed.net.nodes.filter(x => !x.parent);
+  return `<div class="g3">${fld('Name', 'node', y.id, 'name', y.name, { max: 30 })}${fld('Untertitel', 'node', y.id, 'sub', y.sub, { max: 60 })}
             <label class="f">Hängt an<select class="input sm" data-t="node" data-i="${esc(y.id)}" data-f="parent">${tops.map(z => `<option value="${esc(z.id)}"${z.id === y.parent ? ' selected' : ''}>${esc(z.name)}</option>`).join('')}</select></label></div>
           ${fld('Beschreibung', 'node', y.id, 'desc', y.desc, { area: 1, full: 1 })}
           ${fld('Tags (mit Komma getrennt)', 'node', y.id, 'tags', (y.tags || []).join(', '), { max: 300, full: 1 })}
-          <div class="row"><button class="btn sm" data-act="addLink" data-i="${esc(y.id)}">＋ Verbindung</button><span style="flex:1"></span><button class="btn sm danger" data-act="delNode" data-i="${esc(y.id)}">Löschen</button></div>
-        </div></details>`).join('');
+          <div class="row"><button class="btn sm tone lime" data-act="addLink" data-i="${esc(y.id)}">＋ Verbindung</button><span style="flex:1"></span><button class="btn sm danger" data-act="delNode" data-i="${esc(y.id)}">Löschen</button></div>`;
+}
+function fillBody(d) {
+  const box = d.querySelector(':scope > .in'); if (!box || box.childElementCount) return;
+  const [k, id] = [d.dataset.oid.slice(0, 1), d.dataset.oid.slice(2)];
+  if (k === 's') { const o = findS(id); if (o) box.innerHTML = secBody(o); }
+  else { const o = findN(id); if (o) box.innerHTML = o.parent ? satBody(o) : nodeBody(o); }
+}
+function renderEditor() {
+  const n = Ed.net, open = id => Ed.open.has(id) ? ' open' : '';
+  const tops = n.nodes.filter(x => !x.parent);
+  const secHtml = n.sectors.map(s => `
+    <details class="item" data-oid="s:${esc(s.key)}"${open('s:' + s.key)}><summary><span class="sw" style="color:${esc(s.color)}"></span><span class="nm" data-lbl="sector:${esc(s.key)}">${esc(s.name)}</span><span class="sb">${tops.filter(x => x.sector === s.key).length} Projekte · ${esc(s.status || '')}</span>${chev}</summary>
+      <div class="in">${Ed.open.has('s:' + s.key) ? secBody(s) : ''}</div></details>`).join('') || '<div class="empty">Noch keine Sektoren. Sektoren sind die grossen Bereiche rund um deinen Kern (z.B. Gaming, Schule, Arbeit).</div>';
+
+  const nodeItem = x => {
+    const sats = n.nodes.filter(y => y.parent === x.id), s = n.sectors.find(z => z.key === x.sector) || {};
+    return `<details class="item" data-oid="n:${esc(x.id)}"${open('n:' + x.id)}><summary><span class="sw" style="color:${esc(s.color || '#ff2bd6')}"></span><span class="nm" data-lbl="node:${esc(x.id)}">${esc(x.name)}</span><span class="sb">${esc(x.sub || '')}${sats.length ? ' · ' + sats.length + ' Satelliten' : ''}</span>${chev}</summary>
+      <div class="in">${Ed.open.has('n:' + x.id) ? nodeBody(x) : ''}</div></details>` + sats.map(y => `
+      <details class="item sat" data-oid="n:${esc(y.id)}"${open('n:' + y.id)}><summary><span class="sw" style="color:${esc(s.color || '#ff2bd6')};width:8px;height:8px"></span><span class="nm" data-lbl="node:${esc(y.id)}">${esc(y.name)}</span><span class="sb">${esc(y.sub || '')}</span>${chev}</summary>
+        <div class="in">${Ed.open.has('n:' + y.id) ? satBody(y) : ''}</div></details>`).join('');
   };
   const nodesHtml = n.sectors.map(s => {
     const list = tops.filter(x => x.sector === s.key);
     return `<div class="sechead" style="color:${esc(s.color)}">${esc(s.name)}</div>${list.map(nodeItem).join('') || '<div class="empty">Noch keine Projekte in diesem Sektor.</div>'}
-      <button class="btn xs" data-act="addNode" data-i="${esc(s.key)}" style="margin:2px 0 6px">＋ Projekt in ${esc(s.name)}</button>`;
+      <button class="btn xs tone" data-act="addNode" data-i="${esc(s.key)}" style="margin:2px 0 6px;--c:${esc(s.color)}">＋ Projekt in ${esc(s.name)}</button>`;
   }).join('') || '<div class="empty">Leg zuerst einen Sektor an – Projekte gehören immer zu einem Sektor.</div>';
 
-  const linksHtml = n.links.map(([a, b], i) => `<div class="lrow"><select class="input sm" data-t="link" data-i="${i}" data-f="0">${nodeOptions(a)}</select><span class="x">⟷</span><select class="input sm" data-t="link" data-i="${i}" data-f="1">${nodeOptions(b)}</select><button class="btn icon sm ghost" data-act="delLink" data-i="${i}" aria-label="Verbindung löschen">✕</button></div>`).join('')
-    || '<div class="empty">Querverbindungen verknüpfen Knoten über Sektoren hinweg – sie machen das Netz lebendig.</div>';
+  const label = id => { if (id === 'core') return { t: n.root.name, c: '#cfeeff' }; if (id.startsWith('cat-')) { const z = findS(id.slice(4)); return z ? { t: z.name, c: z.color } : { t: id, c: '#93a3c8' }; }
+    const x = findN(id); if (!x) return { t: id, c: '#93a3c8' }; const sec = findS(x.sector || (findN(x.parent) || {}).sector) || {}; return { t: x.name, c: sec.color || '#93a3c8' }; };
+  const chip = id => { const l = label(id); return `<span class="lnode"><i style="--c:${esc(l.c)}"></i>${esc(l.t)}</span>`; };
+  const opts = nodeOptions(Ed.linkFrom || '');
+  const linksHtml = `<div class="ladd"><select class="input sm" id="lFrom" aria-label="Von">${opts}</select><span class="x">⟷</span><select class="input sm" id="lTo" aria-label="Nach">${nodeOptions('')}</select><button class="btn sm tone lime" data-act="addLink2">＋ Verbinden</button></div>`
+    + (n.links.map(([a, b], i) => `<div class="lrow">${chip(a)}<span class="x">⟷</span>${chip(b)}<button class="btn icon sm ghost tone orange" data-act="delLink" data-i="${i}" aria-label="Verbindung löschen">✕</button></div>`).join('')
+    || '<div class="empty">Querverbindungen verknüpfen Knoten über Sektoren hinweg – sie machen das Netz lebendig.</div>');
 
   $('eForm').innerHTML = `
     <div class="card esec" style="--c:#ff2bd6"><h2>Netz</h2>
@@ -329,11 +348,11 @@ function renderEditor() {
       ${fld('Tags (mit Komma getrennt)', 'root', '', 'tags', (n.root.tags || []).join(', '), { max: 300, full: 1 })}
     </div>
     <div class="card esec" style="--c:#9d5cff"><h2>Sektoren <small>${n.sectors.length}/12</small></h2>${secHtml}
-      <button class="btn sm" data-act="addSector"${n.sectors.length >= 12 ? ' disabled' : ''}>＋ Sektor</button></div>
+      <button class="btn sm tone violet" data-act="addSector"${n.sectors.length >= 12 ? ' disabled' : ''}>＋ Sektor</button></div>
     <div class="card esec" style="--c:#00f0ff"><h2>Projekte &amp; Satelliten <small>${tops.length} + ${n.nodes.length - tops.length}</small></h2>${nodesHtml}</div>
     <div class="card esec" style="--c:#a8ff1a"><h2>Querverbindungen <small>${n.links.length}</small></h2><div class="links">${linksHtml}</div>
-      <button class="btn sm" data-act="addLink" style="margin-top:12px"${n.nodes.length + n.sectors.length < 2 ? ' disabled' : ''}>＋ Verbindung</button></div>
-    <div class="sticky"><span class="dirty" hidden>● ungespeichert</span><button class="btn" data-act="save">Speichern</button><button class="btn primary" data-act="saveOpen">Speichern &amp; öffnen →</button></div>`;
+</div>
+    <div class="sticky"><span class="dirty" hidden>● ungespeichert</span><button class="btn tone lime" data-act="save">Speichern</button><button class="btn primary" data-act="saveOpen">Speichern &amp; öffnen →</button></div>`;
   updDirty();
 }
 
@@ -348,15 +367,14 @@ $('eForm').addEventListener('input', e => {
   else if (t === 'root') n.root[f] = v;
   else if (t === 'sector') { const s = findS(i); if (s) s[f] = v; if (f === 'color') el.closest('details').querySelector('.sw').style.color = v; }
   else if (t === 'node') { const x = findN(i); if (x) x[f] = v; }
-  else if (t === 'link') { n.links[+i][+f] = v; }
   if (f === 'name') { const l = document.querySelector(`[data-lbl="${t}:${CSS.escape(i)}"]`); if (l) l.textContent = v; }
   markDirty();
 });
 $('eForm').addEventListener('change', e => {
   const f = e.target.dataset.f;
-  if (f === 'sector' || f === 'parent' || f === 'color' || e.target.dataset.t === 'link') { remember(); renderEditor(); }
+  if (f === 'sector' || f === 'parent' || f === 'color') { remember(); renderEditor(); }
 });
-$('eForm').addEventListener('toggle', e => { const d = e.target; if (d.dataset && d.dataset.oid) { d.open ? Ed.open.add(d.dataset.oid) : Ed.open.delete(d.dataset.oid); } }, true);
+$('eForm').addEventListener('toggle', e => { const d = e.target; if (d.dataset && d.dataset.oid) { if (d.open) { Ed.open.add(d.dataset.oid); fillBody(d); } else Ed.open.delete(d.dataset.oid); } }, true);
 function remember() { document.querySelectorAll('#eForm details[open]').forEach(d => Ed.open.add(d.dataset.oid)); }
 function uniqueId(base) { let id = slug(base) || 'knoten'; if (id.startsWith('cat-') || id === 'core') id = 'n-' + id; const ids = new Set(Ed.net.nodes.map(x => x.id)); let k = id, j = 2; while (ids.has(k)) k = id + '-' + j++; return k; }
 function uniqueKey(base) { const id = slug(base) || 'sektor'; const ks = new Set(Ed.net.sectors.map(s => s.key)); let k = id, j = 2; while (ks.has(k)) k = id + '-' + j++; return k; }
@@ -388,7 +406,13 @@ $('eForm').addEventListener('click', e => {
     const gone = new Set([i, ...sats.map(y => y.id)]);
     n.nodes = n.nodes.filter(y => !gone.has(y.id)); n.links = n.links.filter(l => !gone.has(l[0]) && !gone.has(l[1]));
   }
-  if (a === 'addLink') { const first = i || (n.nodes[0] && n.nodes[0].id) || 'core'; const other = (n.nodes.find(x => x.id !== first) || {}).id || 'core'; n.links.push([first, other === first ? 'core' : other]); if (i) toast('Verbindung unten bei „Querverbindungen“ angelegt.'); }
+  if (a === 'addLink') { Ed.linkFrom = i; renderEditor(); const f = $('lFrom'); f.closest('.esec').scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => $('lTo').focus(), 350); return; }
+  if (a === 'addLink2') {
+    const x = $('lFrom').value, y = $('lTo').value;
+    if (x === y) { toast('Wähle zwei verschiedene Knoten.', true); return; }
+    if (n.links.some(([p, q]) => (p === x && q === y) || (p === y && q === x))) { toast('Diese Verbindung gibt es schon.', true); return; }
+    n.links.push([x, y]); Ed.linkFrom = x; toast('Verbunden.');
+  }
   if (a === 'delLink') n.links.splice(+i, 1);
   markDirty(); renderEditor();
 });

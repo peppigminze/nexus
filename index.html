@@ -32,8 +32,7 @@
     <div class="wrap auth">
       <div class="hero">
         <div class="pills"><span class="pill" style="--c:#a8ff1a"><span class="d"></span>System online</span><span class="pill" style="--c:#ff2bd6"><span class="d"></span>3D-Netz</span><span class="pill" style="--c:#00f0ff"><span class="d"></span>Eigene Netze</span></div>
-        <h1 class="big"><span class="rainbow-text">nexus</span></h1>
-        <div class="spectrum" aria-hidden="true"><i style="--c:#ff2bd6"></i><i style="--c:#9d5cff"></i><i style="--c:#00f0ff"></i><i style="--c:#a8ff1a"></i><i style="--c:#ff8a1f"></i></div>
+        <h1 class="big">nexus</h1>
         <p class="lead">Dein Leben als 3D-Netz: Projekte, Ideen und Pläne als leuchtende Knoten. Baue eigene Netze, importiere sie und wechsle mit einem Klick.</p>
         <ul class="feat mono">
           <li><b style="color:#ff2bd6">01</b> Konto erstellen – läuft komplett im Browser</li>
@@ -67,7 +66,7 @@
           <p class="muted" id="dSub">Öffne ein Netz in der 3D-Karte, bearbeite es oder bau ein neues.</p>
         </div>
         <div class="dact">
-          <button class="btn" id="bImport">Importieren</button>
+          <button class="btn tone cyan" id="bImport">Importieren</button>
           <button class="btn primary" id="bNew">＋ Neues Netz</button>
           <input type="file" id="fileImport" accept=".json,application/json" hidden>
         </div>
@@ -80,12 +79,12 @@
         <div class="accgrid">
           <label class="f">Anzeigename<input class="input" id="cDisp" maxlength="40"></label>
           <div class="f"><span>Passwort ändern</span>
-            <div class="row"><input class="input" id="cOld" type="password" placeholder="alt" autocomplete="current-password"><input class="input" id="cNew" type="password" placeholder="neu" autocomplete="new-password"><button class="btn sm" id="bPw">Ändern</button></div>
+            <div class="row"><input class="input" id="cOld" type="password" placeholder="alt" autocomplete="current-password"><input class="input" id="cNew" type="password" placeholder="neu" autocomplete="new-password"><button class="btn sm tone violet" id="bPw">Ändern</button></div>
           </div>
         </div>
         <div class="err" id="cErr"></div>
         <div class="row wrapr">
-          <button class="btn sm" id="bBackup">Alle Netze sichern (JSON)</button>
+          <button class="btn sm tone cyan" id="bBackup">Alle Netze sichern (JSON)</button>
           <button class="btn sm danger" id="bDelAcc">Konto löschen</button>
         </div>
       </div>
@@ -103,7 +102,7 @@
         </div>
         <div class="dact">
           <div class="seg" id="eMode"><button data-m="form" aria-pressed="true">Formular</button><button data-m="json" aria-pressed="false">JSON</button></div>
-          <button class="btn" id="eSave">Speichern</button>
+          <button class="btn tone lime" id="eSave">Speichern</button>
           <button class="btn primary" id="eOpen">Speichern &amp; öffnen →</button>
         </div>
       </div>
@@ -113,7 +112,7 @@
           <p class="muted small">Das komplette Netz als JSON. Änderungen hier überschreiben das Formular, sobald du „Übernehmen“ klickst.</p>
           <textarea class="input code" id="eJsonTa" spellcheck="false"></textarea>
           <div class="err" id="eJsonErr"></div>
-          <button class="btn sm" id="eJsonApply">Übernehmen</button>
+          <button class="btn sm tone lime" id="eJsonApply">Übernehmen</button>
         </div>
       </div>
     </div>

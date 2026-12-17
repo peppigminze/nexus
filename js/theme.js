@@ -1,9 +1,9 @@
 /* NEXUS-Identität für die peppigminze-Leiste (pm-kit.js).
-   Farben = die Regenbogenfarben des NEXUS-Netzes. Mint bleibt peppigminze.com vorbehalten. */
+   Farben = die fünf Sektorfarben des NEXUS-Netzes, einzeln eingesetzt. Mint bleibt peppigminze.com vorbehalten. */
 (function () {
 'use strict';
-const RAINBOW = ['#ff2bd6', '#9d5cff', '#00f0ff', '#a8ff1a', '#ff8a1f'];
-window.NX_RAINBOW = RAINBOW;
+const TONES = ['#ff2bd6', '#9d5cff', '#00f0ff', '#a8ff1a', '#ff8a1f'];
+window.NX_TONES = TONES;
 window.NX_THEME = {
   bg: '#02040a',
   surface: '#0b1122',
