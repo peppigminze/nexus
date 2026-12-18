@@ -37,8 +37,9 @@ window.NX_INFO_MAP = {
     { h: 'Ziel', p: 'Erkunde dein Netz, bis jeder Knoten einmal fokussiert war.' },
     { h: 'Steuerung', keys: [['Ziehen', 'Ansicht drehen'], ['Scrollen / Pinch', 'Zoomen'], ['Klick auf Knoten', 'Fokussieren'], ['Knoten ziehen', 'Auslenken'], ['Klick ins Leere', 'Puls senden'], ['Doppelklick Sektor', 'Sektor-Fokus']] },
     { h: 'Tastatur', keys: [['Pfeile / Tab', 'Entlang der Links'], ['Leertaste', 'Puls'], ['F', 'Sektor-Fokus'], ['/', 'Suche'], ['M', 'Ton an oder aus'], ['H', 'Anleitung'], ['Esc', 'Zurück']] },
+    { h: 'Bearbeiten', keys: [['E oder Stift-Knopf', 'Bearbeitungsmodus'], ['Baustein ziehen', 'Sektor, Projekt oder Satellit anlegen'], ['Knoten auf Knoten', 'Verbinden oder lösen'], ['Projekt auf Sektor', 'Verschieben'], ['Strg / ⌘ · Z', 'Rückgängig'], ['Entf', 'Auswahl löschen']] },
     { h: 'Terminal', keys: [['` / §', 'Öffnen und schliessen'], ['ask · Frage', 'Netz durchsuchen'], ['nets · net Name', 'Netz wechseln'], ['help', 'Alle Befehle']] },
-    { h: 'Tipps', list: ['Oben links wechselst du das Netz.', 'Die Uhr startet die Chronik: Sie zeigt, wann was dazukam.'] }
+    { h: 'Tipps', list: ['Oben links geht es mit «Netze» zurück zur Übersicht, daneben wechselst du das Netz.', 'Die Uhr startet die Chronik: Sie zeigt, wann was dazukam.'] }
   ]
 };
 })();

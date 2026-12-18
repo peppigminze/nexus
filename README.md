@@ -65,8 +65,9 @@ Lokale Tests gegen die Firebase-Emulatoren: `index.html?emu` auf `127.0.0.1` (Au
 
 - **Erstellen:** Leer, Starter oder (für Owner-Konten) Claude-Chat-Netz.
 - **Bearbeiten:** Es gibt einen Formular-Editor für Sektoren, Projekte, Satelliten und Querverbindungen mit Farben und Icons. Wer lieber direkt schreibt, kann den JSON-Modus nutzen. `Ctrl+S` speichert.
+- **Bearbeiten in der Karte:** Der Knopf «Bearbeiten» oben rechts (oder `E`) öffnet den Bearbeitungsmodus direkt in der 3D-Ansicht. Sektor, Projekt und Satellit zieht man aus der Palette auf die Karte. Knoten auf Knoten ziehen verbindet oder löst eine Querverbindung, ein Projekt auf einen Sektor ziehen verschiebt es (mit Shift wird immer verbunden). Ein Klick auf einen Knoten öffnet das Formular für Name, Text, Status, Farbe, Sektor und Tags. `Strg+Z` macht rückgängig, `Entf` löscht (zweistufig). Nach jeder Änderung lädt die Karte neu, Kamera, Auswahl und Knotenpositionen bleiben dabei gleich (`sessionStorage` `nexus.ed.<netz-id>`).
 - **Import und Export:** `.nexus.json` pro Netz oder eine Konto-Sicherung mit allen Netzen.
-- **Wechseln:** Über das Dropdown oben in der Karte oder im Terminal mit `nets` und `net <name>`.
+- **Wechseln:** Über das Dropdown oben in der Karte oder im Terminal mit `nets` und `net <name>`. Der Knopf «Netze» ganz links führt zurück zur Übersicht.
 - **GitHub-Live-Daten:** Trag den GitHub-Benutzer im Netz und den Repo-Namen beim Projekt ein. Die Karte holt dann die echten Commits.
 
 ### Format (`nexus-net` v1)

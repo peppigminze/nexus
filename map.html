@@ -78,7 +78,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
 
 /* ---------- top bar ---------- */
 #top{position:fixed;z-index:10;top:calc(var(--st) + 10px);left:50%;transform:translate(-50%,-20px);opacity:0;
-  width:min(1060px,calc(100vw - 20px));display:flex;align-items:center;gap:10px;padding:4px 6px 4px 9px;border-radius:10px;
+  width:min(1400px,calc(100vw - 20px));display:flex;align-items:center;gap:10px;padding:5px 8px 5px 8px;border-radius:14px;min-height:54px;
   background:rgba(8,12,24,.14);border-color:rgba(150,200,255,.06);box-shadow:none;
   -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
   transition:transform 1s var(--ease),opacity .6s var(--ease),background .5s var(--ease),border-color .5s,box-shadow .5s,-webkit-backdrop-filter .5s,backdrop-filter .5s}
@@ -103,11 +103,12 @@ body.ready #top:hover,body.ready #top:focus-within,body.ready #top.hot{opacity:1
 .search input::placeholder{color:rgba(200,215,245,.38)}
 .search kbd{font:600 9px var(--fm);color:var(--mute);border:1px solid rgba(150,200,255,.2);border-radius:4px;padding:1px 5px}
 #qc{font-size:10px;color:var(--cyan);letter-spacing:.08em;white-space:nowrap}
-.chips{display:flex;gap:4px;flex:1 1 auto;justify-content:flex-start;overflow-x:auto;scrollbar-width:none}
+.chips{position:fixed;z-index:9;top:calc(var(--tb,64px) + 8px);left:50%;transform:translate(-50%,-10px);opacity:0;max-width:calc(100vw - 20px);
+  display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px;transition:transform 1s var(--ease) .15s,opacity .6s var(--ease) .15s}
+body.ready .chips{transform:translate(-50%,0);opacity:1}
 .chips::-webkit-scrollbar{display:none}
-.chips>:first-child{margin-left:auto}
-.chip{flex:none;display:flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:6px;cursor:pointer;
-  font:600 8.5px var(--fd);letter-spacing:.14em;color:var(--fg);background:rgba(255,255,255,.03);
+.chip{flex:none;display:flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:7px;cursor:pointer;
+  font:600 9px var(--fd);letter-spacing:.14em;color:var(--fg);background:rgba(6,10,20,.55);
   border:1px solid color-mix(in srgb,var(--c) 45%,transparent);transition:all .35s var(--ease)}
 .chip .d{width:5px;height:5px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c),0 0 2px var(--c);transition:all .35s var(--ease)}
 .chip:hover{background:color-mix(in srgb,var(--c) 14%,transparent);box-shadow:0 0 18px color-mix(in srgb,var(--c) 30%,transparent)}
@@ -119,7 +120,7 @@ body.ready #top:hover,body.ready #top:focus-within,body.ready #top.hot{opacity:1
 @keyframes blink{50%{opacity:.25}}
 
 /* ---------- detail panel ---------- */
-#panel{position:fixed;z-index:12;top:calc(var(--st) + 52px);right:14px;bottom:calc(var(--sb) + 14px);width:min(390px,calc(100vw - 28px));
+#panel{position:fixed;z-index:12;top:calc(var(--tb,64px) + 44px);right:14px;bottom:calc(var(--sb) + 14px);width:min(390px,calc(100vw - 28px));
   border-radius:16px;padding:22px 22px 24px;overflow-y:auto;overscroll-behavior:contain;--c:#0ff;
   transform:translateX(calc(100% + 40px)) rotateY(-8deg);transform-origin:right center;opacity:0;
   transition:transform .85s var(--ease),opacity .6s var(--ease);
@@ -198,29 +199,26 @@ a.ib{text-decoration:none}
 .brand .t{font-weight:800;letter-spacing:.22em}
 #pmSlot{flex:none;display:flex;align-items:center}
 #bHelp,#bSnd{display:none!important}
-#top{width:min(1280px,calc(100vw - 20px))}
-@media (max-width:1560px){ #top{flex-wrap:wrap;row-gap:6px} .chips{order:5;flex:1 1 100%;justify-content:center} .chips>:first-child{margin-left:0} #mode{top:calc(var(--st) + 96px)} #panel{top:calc(var(--st) + 100px)} }
 .netsw{margin-left:2px}
 .sys{display:none!important}
 .lbl{font-weight:600;letter-spacing:.12em}
 .lbl.root{font-weight:800;letter-spacing:.32em}
 #boot .ttl{font-weight:800;letter-spacing:.42em}
 #boot .sub{font:400 11px var(--fm);color:var(--mute);margin:-10px 0 16px;letter-spacing:.06em}
-@media (max-width:900px){ .netsw{order:2} #netSel{max-width:140px} }
 [hidden]{display:none!important}
 /* ---------- Top-Bar Icon-Buttons ---------- */
 .tb{display:flex;gap:4px;flex:none}
-.ib{height:22px;min-width:24px;display:grid;place-items:center;padding:0 5px;border-radius:6px;cursor:pointer;color:var(--fg);
-  background:rgba(255,255,255,.03);border:1px solid rgba(150,200,255,.14);font:600 8.5px var(--fd);letter-spacing:.1em;transition:all .3s var(--ease)}
-.ib.w{padding:0 7px}
-.ib svg{width:12px;height:12px}
+.ib{height:34px;min-width:34px;display:grid;place-items:center;padding:0 8px;border-radius:999px;cursor:pointer;color:var(--fg);
+  background:rgba(255,255,255,.03);border:1px solid rgba(150,200,255,.16);font:600 9.5px var(--fd);letter-spacing:.1em;transition:all .3s var(--ease)}
+.ib.w{padding:0 12px}
+.ib svg{width:15px;height:15px}
 .ib:hover{border-color:var(--cyan);box-shadow:0 0 12px color-mix(in srgb,var(--cyan) 25.0%,transparent)}
 .ib[aria-pressed="true"]{color:var(--cyan);border-color:color-mix(in srgb,var(--cyan) 45.0%,transparent)}
 .ib:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
 
 /* ---------- Trail / Mode / Toast ---------- */
 #trail{position:fixed;inset:0;width:100%;height:100%;z-index:7;pointer-events:none}
-#mode{position:fixed;z-index:9;top:calc(var(--st) + 48px);left:50%;transform:translate(-50%,-8px);opacity:0;pointer-events:none;
+#mode{position:fixed;z-index:9;top:calc(var(--tb,64px) + 42px);left:50%;transform:translate(-50%,-8px);opacity:0;pointer-events:none;
   display:flex;align-items:center;gap:9px;padding:4px 5px 4px 12px;border-radius:99px;font:600 9px var(--fd);letter-spacing:.18em;text-transform:uppercase;
   color:var(--mc,#0ff);background:rgba(6,10,20,.55);border:1px solid color-mix(in srgb,var(--mc,#0ff) 40%,transparent);
   -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 0 24px color-mix(in srgb,var(--mc,#0ff) 18%,transparent);transition:all .5s var(--ease)}
@@ -292,7 +290,7 @@ body.panel-open #tl{left:calc(50% - 200px)}
 #hint.on{opacity:1;transform:none}
 #hint kbd{font:600 9px var(--fm);color:var(--cyan);border:1px solid color-mix(in srgb,var(--cyan) 35.0%,transparent);border-radius:4px;padding:0 5px;margin:0 2px}
 body.panel-open #hint{opacity:0}
-#help{position:fixed;z-index:13;top:calc(var(--st) + 50px);right:max(10px,calc(50vw - 525px));width:min(330px,calc(100vw - 20px));
+#help{position:fixed;z-index:13;top:calc(var(--tb,64px) + 44px);right:max(10px,calc(50vw - 525px));width:min(330px,calc(100vw - 20px));
   padding:14px 16px 16px;border-radius:12px;font-size:11px;animation:helpIn .45s var(--ease)}
 @keyframes helpIn{from{opacity:0;transform:translateY(-8px)}}
 #help .hh{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font:700 10px var(--fd);letter-spacing:.24em;color:var(--cyan)}
@@ -312,30 +310,28 @@ body.fx-low #term{background:rgba(1,8,12,.95)}
 body.fx-low .sweep{display:none}
 
 /* ---------- responsive ---------- */
-@media (max-width:900px){
-  #top{gap:8px}
-  .search{order:3;flex:1 1 110px;min-width:0;max-width:none}
-  .tb{order:3}
-  #mode{top:calc(var(--st) + 84px)}
-  .chips{order:4;flex:1 1 100%}
-  #top{flex-wrap:wrap}
-  .chips>:first-child{margin-left:0}
-  .sys{margin-left:auto}
-  #panel{top:calc(var(--st) + 84px)}
-}
 #bMore{display:none}
-@media (max-width:700px){
-  /* Handy: Zeile 1 Hub + Logo + Menü, Zeile 2 Netz + Suche, Zeile 3 Sektoren (scrollbar). Werkzeuge im Menü. */
-  #top{gap:6px;row-gap:6px}
-  #pmSlot{order:0} .brand{order:1} #bMore{order:2;display:grid;margin-left:auto;height:30px;min-width:30px}
-  #bMore svg{width:14px;height:14px}
-  .netsw{order:3} #netSel{max-width:132px} .search{order:4;flex:1 1 100px}
-  .chips{order:5;flex:1 1 100%;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;-webkit-overflow-scrolling:touch;mask:none}
-  .tb{position:absolute;top:calc(100% + 6px);right:0;display:none;gap:6px;padding:6px;border-radius:10px;
-    background:rgba(10,16,30,.92);border:1px solid rgba(150,200,255,.16);box-shadow:0 8px 30px rgba(0,0,0,.5)}
+@media (max-width:1240px){
+  /* Werkzeuge ins ⋯-Menü */
+  #bMore{display:grid}
+  .tb{position:absolute;top:calc(100% + 6px);right:0;display:none;gap:6px;padding:6px;border-radius:12px;
+    background:rgba(10,16,30,.94);border:1px solid rgba(150,200,255,.16);box-shadow:0 8px 30px rgba(0,0,0,.5)}
   #top.more .tb{display:flex}
-  .tb .ib{height:34px;min-width:34px;font-size:10px}
-  .tb .ib svg{width:15px;height:15px}
+}
+@media (max-width:1240px){ .brand .t{display:none} }
+@media (max-width:820px){
+  .back span{display:none} .back{padding:0;width:34px;justify-content:center}
+  .edbtn span{display:none} .edbtn{width:38px;padding:0;justify-content:center}
+}
+@media (max-width:700px){
+  /* Handy: Zeile 1 Hub + Zurück + Logo + Bearbeiten + Menü, Zeile 2 Netz + Suche. Sektoren als Scroll-Zeile darunter. */
+  #top{flex-wrap:wrap;gap:6px;row-gap:6px;padding:5px 6px}
+  #pmSlot{order:0} .back{order:1} .brand{order:2} .edbtn{order:3;margin-left:auto} #bMore{order:4;margin-left:0}
+  .edbtn span{display:none} .edbtn{width:38px;padding:0;justify-content:center}
+  .netsw{order:5} #netSel{max-width:150px} .search{order:6;flex:1 1 100px;margin:0}
+  .chips{left:10px;right:10px;transform:translateY(-10px);max-width:none;-webkit-overflow-scrolling:touch}
+  body.ready .chips{transform:none}
+  .tb .ib{height:40px;min-width:40px;font-size:10px}
   #hint{bottom:calc(var(--sb) + 66px);white-space:normal;max-width:calc(100vw - 40px);text-align:center}
   #panel{top:auto;left:10px;right:10px;width:auto;height:min(58vh,560px);bottom:calc(var(--sb) + 10px);
     transform:translateY(calc(100% + 30px));transform-origin:center bottom}
@@ -343,14 +339,111 @@ body.fx-low .sweep{display:none}
   #hudL .h3{display:none}
   #hint{right:auto;left:50%;transform:translate(-50%,6px)}
   #hint.on{transform:translate(-50%,0)}
-  #help{top:calc(var(--st) + 96px)}
   .sys{display:none}
 }
 @media (prefers-reduced-motion:reduce){
   #trail{display:none}
   .sweep,#ret .ring,#ret .ring2,.picon::after,.logo::after{animation:none}
   #panel.anim .rv,#panel.anim .scan{animation:none}
+  #ed,#ed *{animation:none!important}
 }
+
+/* ---------- Leiste: Zurück, Suche in der Mitte, Bearbeiten ---------- */
+.back{flex:none;display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 12px 0 8px;border-radius:999px;text-decoration:none;
+  font:600 10px var(--fd);letter-spacing:.16em;text-transform:uppercase;color:var(--fg);background:rgba(0,240,255,.07);
+  border:1px solid rgba(0,240,255,.4);transition:all .3s var(--ease)}
+.back svg{width:15px;height:15px;color:var(--cyan)}
+.back:hover{background:rgba(0,240,255,.14);border-color:var(--cyan);box-shadow:0 0 16px rgba(0,240,255,.25)}
+.back:focus-visible,.edbtn:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+#netSel{height:34px;border-radius:999px;padding:0 28px 0 12px;font-size:10.5px;max-width:210px}
+@media (max-width:1240px){ #netSel{max-width:160px} }
+.search{height:34px;border-radius:999px;padding:0 12px;flex:0 1 260px;margin:0 auto}
+.edbtn{flex:none;display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 14px 0 11px;border-radius:999px;cursor:pointer;
+  font:700 10px var(--fd);letter-spacing:.16em;text-transform:uppercase;color:#e9ddff;background:rgba(157,92,255,.12);
+  border:1px solid rgba(157,92,255,.55);transition:all .3s var(--ease)}
+.edbtn svg{width:15px;height:15px;color:#b98cff}
+.edbtn:hover{background:rgba(157,92,255,.22);box-shadow:0 0 18px rgba(157,92,255,.3)}
+.edbtn[aria-pressed="true"]{background:#9d5cff;color:#0b0618;border-color:#9d5cff}
+.edbtn[aria-pressed="true"] svg{color:#0b0618}
+
+/* ---------- Bearbeitungsmodus ---------- */
+body.editing #hudL,body.editing #hint{opacity:0!important}
+#ed{position:fixed;z-index:12;top:calc(var(--tb,64px) + 44px);left:14px;width:min(320px,calc(100vw - 28px));max-height:calc(100vh - var(--tb,64px) - 60px);
+  overflow-y:auto;overscroll-behavior:contain;padding:14px 14px 16px;border-radius:14px;font-size:11.5px;color:var(--fg);
+  background:rgba(9,8,22,.9);border:1px solid rgba(157,92,255,.45);box-shadow:0 18px 50px rgba(0,0,0,.55);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);animation:edIn .45s var(--ease)}
+@keyframes edIn{from{opacity:0;transform:translateX(-16px)}}
+.edh{display:flex;align-items:center;gap:6px;margin-bottom:12px}
+.edt{display:flex;align-items:center;gap:8px;margin-right:auto;font:700 10.5px var(--fd);letter-spacing:.24em;text-transform:uppercase;color:#c9a8ff}
+.edt i{width:7px;height:7px;border-radius:50%;background:#9d5cff;box-shadow:0 0 10px #9d5cff}
+.eb{height:30px;min-width:30px;display:inline-grid;place-items:center;padding:0 12px;border-radius:999px;cursor:pointer;color:var(--fg);
+  font:700 10px var(--fd);letter-spacing:.12em;text-transform:uppercase;background:rgba(255,255,255,.04);border:1px solid rgba(150,200,255,.2);transition:all .25s var(--ease)}
+.eb svg{width:14px;height:14px}
+.eb:hover:not(:disabled){border-color:#c9a8ff}
+.eb:disabled{opacity:.35;cursor:default}
+.eb:focus-visible,.edp:focus-visible,#ed input:focus-visible,#ed select:focus-visible,#ed textarea:focus-visible{outline:2px solid #c9a8ff;outline-offset:1px}
+.eb.done,.eb.ok{background:#a8ff1a;color:#061000;border-color:#a8ff1a}
+.eb.del{color:#ffb070;border-color:rgba(255,138,31,.55);background:rgba(255,138,31,.08)}
+.eb.del.arm{background:#ff8a1f;color:#140700;border-color:#ff8a1f}
+.edsec{display:flex;align-items:baseline;gap:8px;margin:2px 0 8px;font:600 9.5px var(--fd);letter-spacing:.2em;text-transform:uppercase;color:var(--mute)}
+.edsec em{font:400 10px var(--fm);letter-spacing:.02em;text-transform:none;font-style:normal;color:rgba(200,215,245,.6)}
+.edpal{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.edp{display:flex;flex-direction:column;align-items:center;gap:7px;padding:10px 4px 9px;border-radius:10px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;
+  font:600 10px var(--fd);letter-spacing:.1em;color:var(--fg);background:rgba(157,92,255,.08);border:1px dashed rgba(157,92,255,.55);transition:all .25s var(--ease)}
+.edp:hover{background:rgba(157,92,255,.18);border-style:solid}
+.edp:active{cursor:grabbing}
+.sh{display:block;border-radius:50%;border:2px solid #c9a8ff;box-shadow:0 0 10px rgba(157,92,255,.6)}
+.sh.hub{width:22px;height:22px;border-width:3px}.sh.node{width:16px;height:16px;margin:3px 0}.sh.sat{width:9px;height:9px;margin:6px 0}
+.edtip{margin:10px 0 12px;font-size:10.5px;line-height:1.55;color:rgba(215,228,255,.7)}
+#edForm{border-top:1px solid rgba(157,92,255,.25);padding-top:12px}
+#edForm .empty{color:rgba(215,228,255,.65);line-height:1.6;margin:0}
+.efh{display:flex;align-items:center;gap:8px;margin-bottom:10px;font:700 13px var(--fd);letter-spacing:.06em;color:#fff;overflow:hidden}
+.efh i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c)}
+.efh span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.efh em{margin-left:auto;flex:none;font:600 9px var(--fd);letter-spacing:.18em;text-transform:uppercase;font-style:normal;color:var(--mute)}
+.ef{display:block;margin-bottom:9px}
+.ef>span{display:block;margin-bottom:4px;font:600 9px var(--fd);letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+#ed input,#ed select,#ed textarea{width:100%;padding:7px 9px;border-radius:8px;color:#fff;font:400 12px var(--fm);
+  background:rgba(0,0,0,.35);border:1px solid rgba(150,200,255,.18)}
+#ed textarea{min-height:68px;resize:vertical;line-height:1.5}
+#ed select option{background:#0b1122;color:#dbe7ff}
+.efrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sw{display:flex;flex-wrap:wrap;gap:6px}
+.sw label{position:relative;width:24px;height:24px;border-radius:50%;cursor:pointer;background:var(--c);border:2px solid transparent}
+.sw input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.sw label:has(input:checked){border-color:#fff;box-shadow:0 0 0 2px #02040a,0 0 12px var(--c)}
+.sw label:has(input:focus-visible){outline:2px solid #c9a8ff;outline-offset:2px}
+.exl{display:grid;gap:5px;margin:4px 0 12px}
+.exl div{display:flex;align-items:center;gap:8px;padding:5px 6px 5px 9px;border-radius:8px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07)}
+.exl i{width:7px;height:7px;border-radius:50%;background:var(--c);flex:none}
+.exl span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.exl button{width:24px;height:24px;border-radius:6px;cursor:pointer;color:#ffb070;background:transparent;border:1px solid rgba(255,138,31,.4)}
+.exl .none{color:rgba(215,228,255,.55);border:0;background:none;padding:2px 0}
+.efb{display:flex;gap:8px;justify-content:space-between;margin-top:4px}
+#edLine{position:fixed;inset:0;width:100%;height:100%;z-index:8;pointer-events:none;display:none}
+#edLine.on{display:block}
+#edLine line{stroke:#c9a8ff;stroke-width:2;stroke-dasharray:6 5;filter:drop-shadow(0 0 4px #9d5cff)}
+#edLine.cut line{stroke:#ff8a1f;filter:drop-shadow(0 0 4px #ff8a1f)}
+#edLine.move line{stroke:#00f0ff;filter:drop-shadow(0 0 4px #00f0ff)}
+#edTag,#edGhost{position:fixed;left:0;top:0;z-index:25;pointer-events:none;display:none;white-space:nowrap;
+  padding:5px 10px;border-radius:999px;font:600 10px var(--fd);letter-spacing:.08em;color:#fff;background:rgba(9,8,22,.92);border:1px solid #9d5cff}
+#edTag.on,#edGhost.on{display:block}
+#edGhost{display:none;align-items:center;gap:8px}
+#edGhost.on{display:flex}
+#edGhost.bad,#edTag.bad{border-color:#ff8a1f;color:#ffd2ad}
+#edAsk{position:fixed;z-index:26;width:250px;padding:12px;border-radius:12px;background:rgba(9,8,22,.96);border:1px solid #9d5cff;box-shadow:0 18px 50px rgba(0,0,0,.6)}
+#edAsk b{display:block;margin-bottom:8px;font:700 10px var(--fd);letter-spacing:.14em;text-transform:uppercase;color:#c9a8ff}
+#edAsk input{width:100%;padding:8px 10px;border-radius:8px;color:#fff;font:400 13px var(--fm);background:rgba(0,0,0,.4);border:1px solid rgba(157,92,255,.5);outline:0}
+#edAsk input:focus{border-color:#c9a8ff}
+#edAsk .row{display:flex;justify-content:flex-end;gap:6px;margin-top:9px}
+@media (max-width:700px){
+  #ed{top:auto;bottom:calc(var(--sb) + 10px);left:10px;right:10px;width:auto;max-height:48vh;animation:edUp .45s var(--ease)}
+  @keyframes edUp{from{opacity:0;transform:translateY(20px)}}
+  .edtip{display:none}
+  body.editing #panel{display:none}
+  .search{flex:1 1 100px;margin:0;min-width:0} #netSel{max-width:150px}
+}
+@media (pointer:coarse){ .back,.edbtn{height:40px} .back{min-width:40px} .edbtn{min-width:40px} }
 </style>
 </head>
 <body>
@@ -362,20 +455,19 @@ body.fx-low .sweep{display:none}
 
 <header id="top" class="glass">
   <div id="pmSlot"></div>
+  <a class="back" id="bBack" href="index.html" title="Zurück zur Netz-Übersicht" aria-label="Zurück zur Netz-Übersicht"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg><span>Netze</span></a>
   <div class="brand">
     <div class="logo"></div>
     <div><div class="t">NEXUS<span>//</span>MAP</div><div class="st" id="brandSt"></div></div>
+  </div>
+  <div class="netsw">
+    <select id="netSel" aria-label="Netz wechseln" title="Netz wechseln"></select>
   </div>
   <label class="search">
     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
     <input id="q" type="search" placeholder="Knoten suchen" autocomplete="off" spellcheck="false" aria-label="Knoten suchen">
     <span id="qc"></span><kbd>/</kbd>
   </label>
-  <div class="chips" id="chips" role="group" aria-label="Kategorien filtern"></div>
-  <div class="netsw">
-    <select id="netSel" aria-label="Netz wechseln" title="Netz wechseln"></select>
-  </div>
-  <button class="ib" id="bMore" aria-expanded="false" aria-controls="tbMenu" aria-label="Weitere Funktionen" title="Weitere Funktionen"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
   <div class="tb" id="tbMenu">
     <button class="ib" id="bHelp" aria-label="Steuerung anzeigen" aria-expanded="false" title="Steuerung (H)">?</button>
     <button class="ib" id="bSnd" aria-pressed="false" aria-label="Ton einschalten"></button>
@@ -384,8 +476,31 @@ body.fx-low .sweep{display:none}
     <button class="ib" id="bPng" aria-label="Screenshot als PNG" title="Screenshot (PNG)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
     <button class="ib" id="bTerm" aria-pressed="false" aria-label="Terminal öffnen" title="Terminal ( ` oder § )"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-5-6-5M12 19h8"/></svg></button>
   </div>
+  <button class="ib" id="bMore" aria-expanded="false" aria-controls="tbMenu" aria-label="Weitere Funktionen" title="Weitere Funktionen"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+  <button class="edbtn" id="bEdit" aria-pressed="false" title="Netz hier bearbeiten (E)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg><span>Bearbeiten</span></button>
   <div class="sys"><span class="dot"></span><span id="clock">--:--:--</span></div>
 </header>
+<div class="chips" id="chips" role="group" aria-label="Kategorien filtern"></div>
+
+<aside id="ed" aria-label="Netz bearbeiten" hidden>
+  <div class="edh">
+    <span class="edt"><i></i>Bearbeiten</span>
+    <button class="eb" id="edUndo" title="Rückgängig (Strg + Z)" aria-label="Rückgängig" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+    <button class="eb done" id="edDone">Fertig</button>
+  </div>
+  <div class="edsec">Hinzufügen <em>ziehen oder tippen</em></div>
+  <div class="edpal">
+    <button class="edp" data-k="sector"><span class="sh hub"></span>Sektor</button>
+    <button class="edp" data-k="node"><span class="sh node"></span>Projekt</button>
+    <button class="edp" data-k="sat"><span class="sh sat"></span>Satellit</button>
+  </div>
+  <p class="edtip">Knoten auf Knoten ziehen verbindet oder löst die Verbindung. Ein Projekt auf einen Sektor ziehen verschiebt es. Mit Shift wird immer verbunden.</p>
+  <div id="edForm"></div>
+</aside>
+<svg id="edLine" aria-hidden="true"><line x1="0" y1="0" x2="0" y2="0"/></svg>
+<div id="edTag" aria-hidden="true"></div>
+<div id="edGhost" aria-hidden="true"></div>
+<form id="edAsk" hidden><b id="edAskT"></b><input id="edAskI" maxlength="30" autocomplete="off" spellcheck="false" aria-label="Name"><div class="row"><button type="button" class="eb" id="edAskX">Abbrechen</button><button class="eb ok">Anlegen</button></div></form>
 
 <aside id="panel" class="glass" aria-live="polite">
   <div class="scan"></div>
@@ -430,6 +545,7 @@ body.fx-low .sweep{display:none}
     <span>F</span><em>Sektor-Fokus</em>
     <span>/</span><em>Suche</em>
     <span>M</span><em>Ton an/aus</em>
+    <span>E</span><em>Bearbeiten</em>
     <span>H</span><em>diese Hilfe</em>
     <span>Esc</span><em>zurück</em>
     <b>Terminal</b>
@@ -459,6 +575,7 @@ body.fx-low .sweep{display:none}
 <script src="js/theme.js"></script>
 <script src="js/egg.js"></script>
 <script src="js/core.js"></script>
+<script src="pm-cloud.js"></script>
 <script src="js/icons.js"></script>
 <script src="js/nets/claude-chat.js"></script>
 <script src="vendor/three-r147/build/three.min.js"></script>
@@ -483,6 +600,10 @@ if(!NETID){ location.replace('index.html'); return; }
 NX.Nets.setActive(ME.user,NETID);
 const NET = NX.Model.normalize(NX.Nets.get(ME.user,NETID)).net; NET.id=NETID;
 const G = NX.Model.toGraph(NET);
+/* Bearbeitungsmodus: nach jeder Änderung lädt die Karte neu und stellt Kamera, Auswahl und Knotenpositionen wieder her */
+const ED_KEY='nexus.ed.'+NETID;
+let EDR=null; try{ const r=JSON.parse(sessionStorage.getItem(ED_KEY)||'null'); if(r && r.on && Date.now()-r.t<30*60e3) EDR=r; }catch(e){}
+const ED={ on:false, undo:EDR&&Array.isArray(EDR.undo)?EDR.undo:[], link:null, pal:null };
 const OWNER = ME.display || ME.user;
 const PROMPT = (ME.user+'@nexus:~$');
 document.title = 'NEXUS // '+NET.name;
@@ -770,7 +891,7 @@ let focusB=1;
 // Satelliten-Labels nur, wenn sie gebraucht werden: Sektor-Fokus, Auswahl in der Nähe oder Kamera nah dran
 const satShow=n=>focusCat===n.cat || (selected && (selected===n || selected.id===n.pid || (selected.pid && selected.pid===n.pid))) || n.camD<60;
 const LBL_CAND=[], LBL_GRID=new Map(), LBL_CELL=80, LBL_UI=[];
-function lblUiRects(){ LBL_UI.length=0; ['top','hudL','panel'].forEach(id=>{ const e=document.getElementById(id); if(!e||(id==='panel'&&!e.classList.contains('open'))) return; const b=e.getBoundingClientRect(); if(b.width&&b.height) LBL_UI.push([b.left,b.top,b.right,b.bottom]); }); }
+function lblUiRects(){ LBL_UI.length=0; ['top','chips','hudL','panel','ed'].forEach(id=>{ const e=document.getElementById(id); if(!e||e.hidden||(id==='panel'&&!e.classList.contains('open'))||(id==='hudL'&&ED.on)) return; const b=e.getBoundingClientRect(); if(b.width&&b.height) LBL_UI.push([b.left,b.top,b.right,b.bottom]); }); }
 setInterval(lblUiRects,500); addEventListener('resize',lblUiRects);
 document.fonts && document.fonts.ready.then(()=>NODES.forEach(n=>{ n.el._w=0; }));
 
@@ -791,6 +912,18 @@ NODES.forEach(n=>{ if(n.type==='hub') n.p.copy(ANCH[n.cat]).multiplyScalar(ISLE_
 NODES.forEach(n=>{ if(n.type==='node') n.p.copy(ANCH[n.cat]).multiplyScalar(ISLE_R*1.35).add(rndIn(ISLE_R*.45)); });
 NODES.forEach(n=>{ if(n.type==='sat'){ const par=byId[n.pid]; n.p.copy(par?par.p:ANCH[n.cat]||tv.set(0,0,0)).add(rndIn(12)); } });
 NODES.forEach(n=>{ n.anchor = n.type!=='root' ? ANCH[n.cat] : null; n.aR = ISLE_R*(n.type==='hub'?1:1.3); });
+if(EDR && EDR.pos){
+  NODES.forEach(n=>{ const p=EDR.pos[n.id]; if(n!==ROOT && Array.isArray(p) && p.length===3 && p.every(Number.isFinite)){ n.p.fromArray(p); n.fix=true; } });
+  // Neue Sektoren in die grösste Lücke zwischen den bestehenden Inseln
+  const fixedHubs=NODES.filter(n=>n.type==='hub'&&n.fix);
+  NODES.forEach(n=>{ if(n.type!=='hub'||n.fix||!fixedHubs.length) return;
+    const ang=fixedHubs.map(h=>Math.atan2(h.p.y/.62,h.p.x)).sort((x,y)=>x-y); let best=0, at=ang[0]+Math.PI;
+    ang.forEach((x,i)=>{ const nx=i+1<ang.length?ang[i+1]:ang[0]+Math.PI*2, g=nx-x; if(g>best){ best=g; at=x+g/2; } });
+    const r=fixedHubs.reduce((t,h)=>t+h.p.length(),0)/fixedHubs.length;
+    n.anchor=new THREE.Vector3(Math.cos(at),Math.sin(at)*.62,0).normalize(); n.aR=r; n.p.copy(n.anchor).multiplyScalar(r); n.fix=true; fixedHubs.push(n); });
+  // Neue Knoten starten neben ihrem (festen) Elternknoten
+  NODES.forEach(n=>{ if(n.fix) return; const par=n.type==='sat'?byId[n.pid]:n.type==='node'?byId['cat-'+n.cat]:null; if(par&&par.fix) n.p.copy(par.p).multiplyScalar(n.type==='node'?1.12:1).add(rndIn(n.type==='node'?14:8)); });
+}
 LK.forEach(l=>{
   const t = l.a.type==='root' ? 'rh' : l.cross ? 'x' : l.b.type==='sat' ? 'ps' : 'hp';
   l.kind = t;
@@ -831,13 +964,15 @@ function simulate(alpha,pairs=true){
     v.x += (Math.random()-.5)*.06*alpha; v.y += (Math.random()-.5)*.06*alpha; v.z += (Math.random()-.5)*.06*alpha;
     if(n.anchor){ const g=(n.type==='hub'?.006:.0026)*alpha; v.x+=(n.anchor.x*n.aR-p.x)*g; v.y+=(n.anchor.y*n.aR-p.y)*g; v.z+=(n.anchor.z*n.aR-p.z)*g; }
     const h=n.home; if(h){ v.x+=(h.x-p.x)*.018; v.y+=(h.y-p.y)*.018; v.z+=(h.z-p.z)*.018; }
+    if(n.fix){ v.set(0,0,0); continue; }
     if(n.dragT){ p.lerp(n.dragT,.35); v.set(0,0,0); continue; }
     const dmp=n.wob>0?lerp(.62,.9,n.wob):.62;
     v.multiplyScalar(dmp); v.clampLength(0,n.wob>0?9:6); p.add(v);
   }
 }
 const ITERS = NODES.length<=80 ? 900 : Math.max(280, Math.round(900*80/NODES.length));
-for(let i=0;i<ITERS;i++) simulate(lerp(1,.06,i/ITERS));
+for(let i=0;i<(EDR?Math.min(ITERS,320):ITERS);i++) simulate(lerp(1,.06,i/ITERS));
+NODES.forEach(n=>{ n.fix=false; });
 /* Kamera an die Netzgrösse anpassen: kleine Netze näher, grosse weiter weg */
 const GRAPH_R=Math.max(1,...NODES.map(n=>n.p.length()));
 const VIEW_K=clamp(GRAPH_R/GRAPH_REF,.38,1.6); HOME_POS.multiplyScalar(VIEW_K);
@@ -1006,7 +1141,7 @@ composer.addPass(finalPass);
    STATE
    ===================================================================== */
 const clock = new THREE.Clock();
-if(new URLSearchParams(location.search).has('debug')) window.NX_DEBUG={ renderer, scene, NODES, LK, get perf(){ return PERF; } };
+if(new URLSearchParams(location.search).has('debug')) window.NX_DEBUG={ renderer, scene, NODES, LK, get perf(){ return PERF; }, scr:id=>screenOf(byId[id]), get ed(){ return ED; }, cam:()=>[camera.position.toArray(),controls.target.toArray()] };
 const $ = id => document.getElementById(id);
 const store = {
   get(k,d){ try{ const v=localStorage.getItem(NX.Nets.scope(ME.user,NETID)+k); return v===null?d:JSON.parse(v); }catch(e){ return d; } },
@@ -1376,12 +1511,14 @@ addEventListener('pointerdown',e=>{
 },{capture:true});
 canvas.addEventListener('pointermove',e=>{
   isTouch=e.pointerType==='touch'; setMouse(e); pointerIn=true; trailPush(e);
+  if(ED.on){ if(pressNode && !ED.link && downPos && Math.hypot(e.clientX-downPos[0],e.clientY-downPos[1])>6) edLinkStart(pressNode); if(ED.link) edLinkMove(e); return; }
   if(pressNode && !drag && downPos && pressNode!==ROOT && Math.hypot(e.clientX-downPos[0],e.clientY-downPos[1])>6) startDrag(pressNode);
   if(drag) updateDrag();
 });
 canvas.addEventListener('pointerleave',()=>{ pointerIn=false; });
-canvas.addEventListener('pointercancel',()=>{ if(drag) endDrag(); pressNode=null; downPos=null; if(!fly) controls.enabled=true; });
+canvas.addEventListener('pointercancel',()=>{ if(ED.link) edLinkEnd(null); if(drag) endDrag(); pressNode=null; downPos=null; if(!fly) controls.enabled=true; });
 canvas.addEventListener('pointerup',e=>{
+  if(ED.link){ pressNode=null; downPos=null; if(!fly) controls.enabled=true; edLinkEnd(e); return; }
   const wasDrag=!!drag; if(drag) endDrag();
   const pn=pressNode; pressNode=null;
   if(!fly) controls.enabled=true;
@@ -1394,6 +1531,7 @@ canvas.addEventListener('pointerup',e=>{
     if(hit.type==='hub' && lastTap.n===hit && t-lastTap.t<.45){ lastTap.n=null; enterFocus(hit.cat); return; }
     lastTap={n:hit,t}; select(hit);
   } else {
+    if(ED.on){ if(selected) deselect(); return; }
     pulsePing(controls.target, selected?selected.hex:null);
     if(selected) deselect();
   }
@@ -1524,6 +1662,7 @@ function renderGit(n){
     gh.commits.slice(0,3).map(c=>`<div class="commit"><em>${relT(c[0])}</em><span>${esc(c[1])}</span></div>`).join('');
 }
 function openPanel(n){
+  if(ED.on){ edForm(n); return; }
   panel.style.setProperty('--c',n.hex);
   $('pIcon').innerHTML=svgIcon(n.icon);
   $('pCat').textContent = n.type==='root' ? 'CORE // ZENTRUM' : n.type==='sat' ? byId[n.pid].name+' // MODUL' : CATS[n.cat].name.toUpperCase()+' // '+(n.type==='hub'?'SEKTOR':'PROJEKT');
@@ -1558,6 +1697,7 @@ function select(n,opt={}){
   if(focusCat && n.cat!==focusCat) exitFocus(false);
   if(!nodeVisible(n) && n.cat){ catOn[n.cat]=true; syncChips(); }
   tcolT.set(n.hex);
+  if(ED.on){ if(selected!==n){ selected=n; bump(); wave(n,2,6.5); Sound.power(n); } edForm(n); return; }
   if(selected===n){ flyToNode(n,opt.fast); return; }
   selected=n; bump(); openPanel(n); flyToNode(n,opt.fast); wave(n,2,6.5); onVisit(n);
   finalPass.uniforms.uGlitch.value=opt.fast?.4:1;
@@ -1565,6 +1705,7 @@ function select(n,opt={}){
 }
 function deselect(){
   memDwellFlush(); selected=null; closePanel();
+  if(ED.on){ edForm(null); return; }
   if(focusCat){ const cat=focusCat, c=sectorCenter(cat,new THREE.Vector3()); flyTo(()=>sectorCenter(cat,_fc), camera.position.clone().sub(c), focusDist(cat,c), 1.4); }
   else flyHome();
 }
@@ -1658,7 +1799,10 @@ addEventListener('keydown',e=>{
     case 'Tab': if(onScene){ e.preventDefault(); navWalk(e.shiftKey?-1:1); } else hotBar(); break;
     case ' ': if(onScene){ e.preventDefault(); pulsePing(controls.target, selected?selected.hex:null); } break;
     case 'Enter': if(onScene && selected) flyToNode(selected); break;
-    case 'Escape': if(!helpEl.hidden) toggleHelp(false); else if(Ask.set.size) clearAsk(); else if(TL.on) tlOpen(false); else if(focusCat) exitFocus(); else if(selected) deselect(); break;
+    case 'Escape': if(!helpEl.hidden) toggleHelp(false); else if(Ask.set.size) clearAsk(); else if(TL.on) tlOpen(false); else if(focusCat) exitFocus(); else if(selected) deselect(); else if(ED.on) edExit(); break;
+    case 'e': case 'E': if(!e.ctrlKey && !e.metaKey && !e.altKey) edToggle(); break;
+    case 'z': case 'Z': if(ED.on && (e.ctrlKey||e.metaKey)){ e.preventDefault(); edUndo(); } break;
+    case 'Delete': if(ED.on && selected){ const b=$('edDel'); if(b) b.click(); } break;
     case 'f': case 'F': { const n=selected||hovered; if(n && n.cat) enterFocus(n.cat); else if(focusCat) exitFocus(); } break;
     case 'm': case 'M': Sound.toggle(); break;
     case 'h': case 'H': case '?': toggleHelp(); break;
@@ -1795,10 +1939,11 @@ let spawnStart=Infinity, booted=false, bootT=0, leet=false;
   const box=$('bootLines'), prog=$('bootProg'); let i=0;
   const finish=()=>{ if(booted) return; booted=true; bootT=clock.elapsedTime; $('boot').classList.add('done'); document.body.classList.add('ready');
     spawnStart=clock.elapsedTime; setTimeout(showHint,2500);
+    if(EDR){ setTimeout(edRestore,0); return; }
     if(bootView()) return; if(reduced) flyTo(()=>new THREE.Vector3(), HOME_POS, HOME_POS.length()*homeK(), 3.2, true); else startCine(false,'boot'); };
   $('boot').addEventListener('click',finish);
   addEventListener('keydown',function sk(){ removeEventListener('keydown',sk); finish(); });
-  let seen=false; try{ seen=sessionStorage.getItem('nexus.booted')==='1'; sessionStorage.setItem('nexus.booted','1'); }catch(e){}
+  let seen=!!EDR; try{ seen=seen||sessionStorage.getItem('nexus.booted')==='1'; sessionStorage.setItem('nexus.booted','1'); }catch(e){}
   if(seen){ finish(); return; }
   if(reduced){ finish(); return; }
   const tick=()=>{
@@ -1867,6 +2012,7 @@ function frame(){
     const vis=nodeVisible(n);
     let tH=!active?0 : n===active?1 : nb.has(n)?.5 : 0;
     let tD=active && n!==active && !nb.has(n) ? 1 : 0;
+    if(ED.on) tD*=.3;
     if(query){ if(n.match) tH=Math.max(tH,.4); else tD=Math.max(tD,.9); }
     if(Ask.set.size && !hovered){ if(Ask.set.has(n)) tH=Math.max(tH,.75); else if(n!==selected) tD=Math.max(tD,.8); }
     const tS=n===selected?1:0;
@@ -1924,7 +2070,7 @@ function frame(){
     camera.position.y+=Math.sin(Math.PI*e)*fly.fp.distanceTo(tp)*.14;
     controls.target.lerpVectors(fly.ft,tgt,e);
     if(k>=1){ fly=null; if(!pressNode) controls.enabled=true; }
-  } else if(selected){
+  } else if(selected && !ED.on){
     _d.subVectors(selected.pos,controls.target).multiplyScalar(1-Math.exp(-4*dt));
     controls.target.add(_d); camera.position.add(_d);
   } else if(focusCat){
@@ -1932,9 +2078,9 @@ function frame(){
     controls.target.add(_d); camera.position.add(_d);
   }
   if(!cine && !fly){
-    if(focusCat){ controls.autoRotate=!reduced && idle>2.5 && !drag; controls.autoRotateSpeed=1.3; }
-    else { controls.autoRotate=!selected && booted && idle>6 && !reduced && !drag; controls.autoRotateSpeed=.35; }
-    if(booted && !reduced && idle>cfg.cineIdle && !selected && !focusCat && !Term.open && !drag && !document.hidden) startCine(true);
+    if(focusCat){ controls.autoRotate=!reduced && idle>2.5 && !drag && !ED.on; controls.autoRotateSpeed=1.3; }
+    else { controls.autoRotate=!selected && booted && idle>6 && !reduced && !drag && !ED.on; controls.autoRotateSpeed=.35; }
+    if(booted && !reduced && idle>cfg.cineIdle && !selected && !focusCat && !Term.open && !drag && !ED.on && !document.hidden) startCine(true);
   }
   controls.update();
 
@@ -2518,7 +2664,7 @@ $('bPng').onclick=()=>exportPNG();
 /* Handy-Menü für die Werkzeuge */
 $('bMore').onclick=e=>{ e.stopPropagation(); const on=$('top').classList.toggle('more'); $('bMore').setAttribute('aria-expanded',on); };
 document.addEventListener('pointerdown',e=>{ if(!$('top').classList.contains('more')) return; if(!e.target.closest('#tbMenu,#bMore')){ $('top').classList.remove('more'); $('bMore').setAttribute('aria-expanded','false'); } });
-$('tbMenu').addEventListener('click',e=>{ if(e.target.closest('.ib') && matchMedia('(max-width:700px)').matches){ setTimeout(()=>{ $('top').classList.remove('more'); $('bMore').setAttribute('aria-expanded','false'); },150); } });
+$('tbMenu').addEventListener('click',e=>{ if(e.target.closest('.ib') && matchMedia('(max-width:1240px)').matches){ setTimeout(()=>{ $('top').classList.remove('more'); $('bMore').setAttribute('aria-expanded','false'); },150); } });
 $('tlX').onclick=()=>tlOpen(false);
 $('tlP').onclick=()=>{ if(TL.T>=TL.t1){ TL.T=TL.t0; TL.prevT=TL.T; } TL.play=!TL.play; $('tlP').textContent=TL.play?'❚❚':'▶'; bump(); };
 $('tlR').addEventListener('input',e=>{ TL.play=false; $('tlP').textContent='▶'; TL.T=TL.t0+(TL.t1-TL.t0)*e.target.value/1000; bump(); });
@@ -2574,16 +2720,266 @@ $('tlR').addEventListener('input',e=>{ TL.play=false; $('tlP').textContent='▶'
   const T=Term, A=T.add;
   A('nets',{d:'alle Netze im Konto',f:()=>T.lines(NX.Nets.list(ME.user).map(x=>`  ${x.id===NETID?'<span class="acc">▸</span>':' '} ${T.pad(esc(x.name),26)}<span class="dim">${x.nodes} Knoten · ${x.sats} Satelliten</span>`))});
   A('net',{a:'<name>',d:'zu einem anderen Netz wechseln',f:(a,raw)=>{ const q=String(raw||'').trim().toLowerCase(); const hit=NX.Nets.list(ME.user).find(x=>x.name.toLowerCase().includes(q)); if(!q||!hit) return T.err('Netz nicht gefunden – nets zeigt alle'); T.line('wechsle zu '+esc(hit.name)+' …','ok'); NX.Nets.setActive(ME.user,hit.id); setTimeout(()=>location.href='map.html?net='+encodeURIComponent(hit.id),300); }});
-  A('edit',{d:'dieses Netz bearbeiten',f:()=>{ location.href='index.html#edit='+encodeURIComponent(NETID); }});
+  A('edit',{a:'[form]',d:'Bearbeitungsmodus (form: Formular in der Übersicht)',f:a=>{ if(a[0]==='form'){ location.href='index.html#edit='+encodeURIComponent(NETID); return; } T.close(); edEnter(); }});
   A('logout',{d:'abmelden',f:()=>{ location.href='index.html#logout'; }});
 })();
 
+/* =====================================================================
+   BEARBEITEN — Netz direkt in der Karte ändern (Drag & Drop, Verbindungen, Formular)
+   Jede Änderung geht durch NX.Model.normalize, wird gespeichert und die Karte lädt neu.
+   Kamera, Auswahl und Positionen kommen aus sessionStorage zurück (EDR).
+   ===================================================================== */
+const ED_COL='#9d5cff';
+const edRaw=()=>NX.Nets.get(ME.user,NETID);
+const edTypeName={root:'Kern',hub:'Sektor',node:'Projekt',sat:'Satellit'};
+function edUid(net,base){ let id=NX.slug(base)||'knoten'; if(id.startsWith('cat-')) id='n-'+id; const ids=new Set(['core',...net.nodes.map(n=>n.id)]); while(ids.has(id)) id+='-2'; return id; }
+function edKey(net,base){ let k=NX.slug(base)||'sektor'; const ks=new Set(net.sectors.map(x=>x.key)); while(ks.has(k)) k+='-2'; return k; }
+function edPos(){ const o={}; NODES.forEach(n=>{ const p=n.home||n.p; o[n.id]=[Math.round(p.x*100)/100,Math.round(p.y*100)/100,Math.round(p.z*100)/100]; }); return o; }
+function edSaveState(extra){
+  const st=Object.assign({ on:true, t:Date.now(), view:{ c:camera.position.toArray(), t:controls.target.toArray() }, sel:selected?selected.id:null, pos:edPos(), undo:ED.undo.slice(-15) },extra||{});
+  try{ sessionStorage.setItem(ED_KEY,JSON.stringify(st)); return true; }
+  catch(e){ try{ st.undo=st.undo.slice(-3); sessionStorage.setItem(ED_KEY,JSON.stringify(st)); return true; }catch(e2){ return false; } }
+}
+/* mut(draft) ändert das rohe Netz; false = abbrechen */
+function edCommit(mut,selId,msg){
+  const before=edRaw(); if(!before){ toast('Netz nicht gefunden','#ff8a1f'); return false; }
+  const draft=JSON.parse(JSON.stringify(before));
+  if(mut(draft)===false) return false;
+  let net; try{ net=NX.Model.normalize(draft).net; }catch(e){ toast(e.message,'#ff8a1f'); return false; }
+  net.id=NETID; if(before.created) net.created=before.created;
+  try{ NX.Nets.save(ME.user,net); }catch(e){ toast(e.message,'#ff8a1f'); return false; }
+  ED.undo.push(before);
+  edSaveState({ sel:typeof selId==='function'?selId():selId===undefined?(selected?selected.id:null):selId, msg:msg||'Gespeichert' });
+  edReload(); return true;
+}
+function edReload(){ document.body.style.transition='opacity .2s'; document.body.style.opacity='.6'; setTimeout(()=>location.reload(),60); }
+function edUndo(){
+  if(!ED.undo.length){ toast('Nichts rückgängig zu machen'); return; }
+  const prev=ED.undo.pop();
+  try{ prev.id=NETID; NX.Nets.save(ME.user,prev); }catch(e){ toast(e.message,'#ff8a1f'); return; }
+  edSaveState({ msg:'Rückgängig gemacht' }); edReload();
+}
+
+/* ---------- Modus an/aus ---------- */
+function edEnter(silent){
+  if(ED.on) return;
+  ED.on=true; endCine(); if(TL.on) tlOpen(false); if(drag) endDrag();
+  closePanel(); document.body.classList.add('editing');
+  $('ed').hidden=false; $('bEdit').setAttribute('aria-pressed','true'); $('bEdit').title='Bearbeiten beenden (E)';
+  $('edUndo').disabled=!ED.undo.length;
+  showMode('edit','Bearbeitungsmodus',ED_COL,()=>edExit());
+  edForm(selected); edSaveState({ msg:null }); edCloud();
+  if(!silent) toast('Bearbeiten: Bausteine auf die Karte ziehen, Knoten auf Knoten verbindet',ED_COL);
+}
+function edExit(){
+  if(!ED.on) return;
+  ED.on=false; edLinkEnd(null); edAskClose();
+  document.body.classList.remove('editing'); $('ed').hidden=true;
+  $('bEdit').setAttribute('aria-pressed','false'); $('bEdit').title='Netz hier bearbeiten (E)';
+  hideMode('edit'); try{ sessionStorage.removeItem(ED_KEY); }catch(e){}
+  ED.undo=[];
+  if(selected) openPanel(selected);
+}
+function edToggle(){ ED.on?edExit():edEnter(); }
+function edRestore(){
+  spawnStart=clock.elapsedTime-30;
+  const v=EDR.view; if(v && Array.isArray(v.c) && Array.isArray(v.t)){ camera.position.fromArray(v.c); controls.target.fromArray(v.t); controls.update(); }
+  edEnter(true);
+  const n=EDR.sel && byId[EDR.sel];
+  if(n){ if(n.cat && !catOn[n.cat]){ catOn[n.cat]=true; syncChips(); } selected=n; edForm(n); n.flash=1.2; }
+  if(EDR.msg) toast(EDR.msg,'#a8ff1a');
+}
+
+/* ---------- Cloud: Änderungen gleich hochladen (peppigminze-Konto) ---------- */
+let edCloudP=null;
+function edCloud(){
+  if(edCloudP || !ME.cloud || !window.PMCloud || !NX.Sync.isCloud(ME.user)) return;
+  const emu=['127.0.0.1','localhost'].includes(location.hostname) && new URLSearchParams(location.search).has('emu');
+  edCloudP=PMCloud.init({ app:'nexus', emulator: emu ? { auth:'http://127.0.0.1:9099', host:'127.0.0.1', port:8089 } : undefined }).then(cloud=>{
+    cloud.onUser(u=>{ if(u && u.uid===ME.uid){ NX.Sync.attach(cloud); NX.Sync.flush(ME.user); } });
+  }).catch(()=>{});
+}
+NX.Sync.on(st=>{ if(st==='error' && ED.on) toast('Cloud-Abgleich klappt gerade nicht – Änderungen bleiben auf dem Gerät','#ff8a1f'); });
+
+/* ---------- Formular für den ausgewählten Knoten ---------- */
+function edEntity(net,n){
+  if(n.type==='root') return net.root;
+  if(n.type==='hub') return net.sectors.find(x=>'cat-'+x.key===n.id);
+  return net.nodes.find(x=>x.id===n.id);
+}
+function edField(label,html){ return `<label class="ef"><span>${label}</span>${html}</label>`; }
+function edForm(n){
+  const box=$('edForm'); $('edUndo').disabled=!ED.undo.length;
+  if(!n){ box.innerHTML='<p class="empty">Tippe einen Knoten an, um Namen, Text, Farbe oder Sektor zu ändern.</p>'; return; }
+  const net=edRaw(), e=net && edEntity(net,n);
+  if(!e){ box.innerHTML='<p class="empty">Dieser Knoten ist nicht mehr im Netz.</p>'; return; }
+  const max=n.type==='root'?24:30;
+  let h=`<div class="efh" style="--c:${esc(n.hex)}"><i></i><span>${esc(n.name)}</span><em>${edTypeName[n.type]}</em></div><form id="edF" autocomplete="off">`;
+  h+=edField('Name',`<input name="name" maxlength="${max}" required>`);
+  h+=`<div class="efrow">${edField('Untertitel','<input name="sub" maxlength="60">')}${edField('Status','<input name="status" maxlength="24">')}</div>`;
+  if(n.type==='hub') h+=edField('Farbe',`<div class="sw" role="radiogroup" aria-label="Farbe">${NX.PALETTE.map(c=>`<label style="--c:${c}" title="${c}"><input type="radio" name="color" value="${c}" aria-label="${c}"></label>`).join('')}</div>`);
+  if(n.type==='node') h+=`<div class="efrow">${edField('Sektor',`<select name="sector">${net.sectors.map(x=>`<option value="${esc(x.key)}">${esc(x.name)}</option>`).join('')}</select>`)}${edField('GitHub-Repo','<input name="repo" maxlength="100" placeholder="repo-name">')}</div>`;
+  if(n.type==='sat') h+=edField('Projekt',`<select name="parent">${net.nodes.filter(x=>!x.parent).map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</select>`);
+  h+=edField('Beschreibung',`<textarea name="desc" maxlength="${n.type==='node'||n.type==='sat'?1200:800}"></textarea>`);
+  h+=edField('Tags, mit Komma getrennt','<input name="tags" maxlength="300">');
+  const xs=net.links.filter(l=>l[0]===n.id||l[1]===n.id).map(l=>l[0]===n.id?l[1]:l[0]).filter(id=>byId[id]);
+  h+=`<span class="ef"><span>Querverbindungen</span></span><div class="exl">${xs.length?xs.map(id=>`<div style="--c:${esc(byId[id].hex)}"><i></i><span>${esc(byId[id].name)}</span><button type="button" data-x="${esc(id)}" aria-label="Verbindung zu ${esc(byId[id].name)} lösen" title="Verbindung lösen">×</button></div>`).join(''):'<div class="none">Noch keine. Zieh diesen Knoten auf einen anderen.</div>'}</div>`;
+  h+=`<div class="efb">${n.type!=='root'?'<button type="button" class="eb del" id="edDel">Löschen</button>':'<span></span>'}<button class="eb ok">Speichern</button></div></form>`;
+  box.innerHTML=h;
+  const f=$('edF');
+  f.name.value=e.name||''; f.sub.value=e.sub||''; f.status.value=e.status||''; f.desc.value=e.desc||''; f.tags.value=(e.tags||[]).join(', ');
+  if(n.type==='hub'){ const r=[...f.querySelectorAll('input[name=color]')].find(x=>x.value===String(e.color).toLowerCase()); if(r) r.checked=true; }
+  if(n.type==='node'){ f.sector.value=e.sector; f.repo.value=e.repo||''; }
+  if(n.type==='sat') f.parent.value=e.parent;
+  f.onsubmit=ev=>{ ev.preventDefault(); edSaveForm(n,f); };
+  f.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{ const o=b.dataset.x; edCommit(d=>{ d.links=d.links.filter(l=>!((l[0]===n.id&&l[1]===o)||(l[1]===n.id&&l[0]===o))); },n.id,'Verbindung gelöst'); });
+  const del=$('edDel');
+  if(del) del.onclick=()=>{
+    if(!del.classList.contains('arm')){ del.classList.add('arm'); del.textContent=n.type==='hub'?'Mit Inhalt löschen?':n.type==='node'?'Mit Satelliten löschen?':'Wirklich löschen?'; setTimeout(()=>{ if(del.isConnected){ del.classList.remove('arm'); del.textContent='Löschen'; } },3500); return; }
+    edDelete(n);
+  };
+}
+function edSaveForm(n,f){
+  const name=f.name.value.trim(); if(!name){ f.name.focus(); return; }
+  edCommit(d=>{
+    const e=edEntity(d,n); if(!e) return false;
+    e.name=name; e.sub=f.sub.value.trim(); e.status=f.status.value.trim(); e.desc=f.desc.value; e.tags=f.tags.value;
+    if(n.type==='hub'){ const c=f.querySelector('input[name=color]:checked'); if(c) e.color=c.value; if(e.label) e.label=''; }
+    if(n.type==='node'){ e.sector=f.sector.value; e.repo=f.repo.value.trim(); }
+    if(n.type==='sat') e.parent=f.parent.value;
+  },n.id,'Gespeichert');
+}
+function edDelete(n){
+  const sel=n.type==='sat'?n.pid:n.type==='node'?'cat-'+n.cat:'core';
+  edCommit(d=>{
+    if(n.type==='hub'){ const k=n.id.slice(4); const tops=new Set(d.nodes.filter(x=>!x.parent&&x.sector===k).map(x=>x.id));
+      d.sectors=d.sectors.filter(x=>x.key!==k); d.nodes=d.nodes.filter(x=>!tops.has(x.id)&&!tops.has(x.parent)); }
+    else if(n.type==='node') d.nodes=d.nodes.filter(x=>x.id!==n.id&&x.parent!==n.id);
+    else d.nodes=d.nodes.filter(x=>x.id!==n.id);
+  },sel,`„${n.name}“ gelöscht`);
+}
+
+/* ---------- Bausteine aus der Palette ziehen ---------- */
+// Was passiert, wenn Baustein kind auf Knoten t (oder ins Leere bei x,y) fällt?
+function edPlan(kind,t,x,y){
+  if(kind==='sector') return { ok:true, txt:'Neuer Sektor', make:(d,name)=>{ const key=edKey(d,name); d.sectors.push({ key, name, color:NX.PALETTE[d.sectors.length%NX.PALETTE.length], status:'AKTIV' }); return 'cat-'+key; } };
+  if(kind==='node'){
+    let hub=t&&t.cat?byId['cat-'+t.cat]:null;
+    if(!hub){ let best=Infinity; NODES.forEach(m=>{ if(m.type!=='hub'||!nodeVisible(m)) return; const [sx,sy]=screenOf(m), dd=Math.hypot(sx-x,sy-y); if(dd<best){ best=dd; hub=m; } }); }
+    if(!hub) return { ok:false, txt:'Zuerst einen Sektor anlegen' };
+    const key=hub.cat;
+    return { ok:true, txt:'Neues Projekt in '+CATS[key].name, make:(d,name)=>{ const id=edUid(d,name); d.nodes.push({ id, sector:key, name, status:'AKTIV' }); return id; } };
+  }
+  if(kind==='sat'){
+    const p=t&&(t.type==='node'?t:t.type==='sat'?byId[t.pid]:null);
+    if(!p) return { ok:false, txt:'Auf ein Projekt ziehen' };
+    return { ok:true, txt:'Neuer Satellit an '+p.name, make:(d,name)=>{ const id=edUid(d,name); d.nodes.push({ id, parent:p.id, name }); return id; } };
+  }
+  return { ok:false, txt:'' };
+}
+const edPalName={ sector:'Sektor', node:'Projekt', sat:'Satellit' };
+function edPalDown(e){
+  const b=e.currentTarget; e.preventDefault();
+  ED.pal={ kind:b.dataset.k, x0:e.clientX, y0:e.clientY, moved:false, id:e.pointerId };
+  try{ b.setPointerCapture(e.pointerId); }catch(_){}
+}
+function edPalMove(e){
+  const P=ED.pal; if(!P || e.pointerId!==P.id) return;
+  if(!P.moved && Math.hypot(e.clientX-P.x0,e.clientY-P.y0)<6) return;
+  P.moved=true;
+  const g=$('edGhost'), over=document.elementFromPoint(e.clientX,e.clientY);
+  let plan;
+  if(over===canvas){ setMouse(e); pointerIn=true; const t=pick(); hovered=t; plan=edPlan(P.kind,t,e.clientX,e.clientY); }
+  else plan={ ok:false, txt:edPalName[P.kind]+' auf die Karte ziehen' };
+  P.plan=plan; P.over=over===canvas;
+  g.textContent=plan.txt; g.classList.add('on'); g.classList.toggle('bad',!plan.ok);
+  g.style.transform=`translate(${e.clientX+14}px,${e.clientY+14}px)`;
+}
+function edPalUp(e){
+  const P=ED.pal; if(!P || e.pointerId!==P.id) return;
+  ED.pal=null; $('edGhost').classList.remove('on'); hovered=null;
+  if(!P.moved){ // Tippen: an die Auswahl hängen
+    const [sx,sy]=selected?screenOf(selected):[W/2,H/2];
+    const plan=edPlan(P.kind,selected,sx,sy);
+    if(!plan.ok){ toast(plan.txt+(P.kind==='sat'?' (oder zuerst ein Projekt antippen)':''),'#ff8a1f'); return; }
+    edAsk(plan,Math.min(sx,W-270),Math.min(sy,H-130)); return;
+  }
+  if(!P.over || !P.plan) return;
+  if(!P.plan.ok){ toast(P.plan.txt,'#ff8a1f'); return; }
+  edAsk(P.plan,e.clientX,e.clientY);
+}
+document.querySelectorAll('.edp').forEach(b=>{
+  b.addEventListener('pointerdown',edPalDown); b.addEventListener('pointermove',edPalMove);
+  b.addEventListener('pointerup',edPalUp); b.addEventListener('pointercancel',()=>{ ED.pal=null; $('edGhost').classList.remove('on'); });
+  b.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); const [sx,sy]=selected?screenOf(selected):[W/2,H/2]; const plan=edPlan(b.dataset.k,selected,sx,sy); if(!plan.ok) return toast(plan.txt,'#ff8a1f'); edAsk(plan,Math.min(sx,W-270),Math.min(sy,H-130)); } });
+});
+/* Namensfeld nach dem Ablegen */
+let edAskPlan=null;
+function edAsk(plan,x,y){
+  edAskPlan=plan; const f=$('edAsk');
+  $('edAskT').textContent=plan.txt; $('edAskI').value=''; $('edAskI').placeholder='Name';
+  f.hidden=false;
+  const bw=f.offsetWidth||250, bh=f.offsetHeight||110;
+  f.style.left=clamp(x-bw/2,10,W-bw-10)+'px'; f.style.top=clamp(y+12,10,H-bh-10)+'px';
+  setTimeout(()=>$('edAskI').focus(),20);
+}
+function edAskClose(){ edAskPlan=null; $('edAsk').hidden=true; }
+$('edAsk').onsubmit=e=>{
+  e.preventDefault(); const name=$('edAskI').value.trim(); if(!name||!edAskPlan) return $('edAskI').focus();
+  const plan=edAskPlan; let id=null; edAskClose();
+  edCommit(d=>{ id=plan.make(d,name); },()=>id,`„${name}“ angelegt`);
+};
+$('edAskX').onclick=edAskClose;
+$('edAskI').addEventListener('keydown',e=>{ if(e.key==='Escape'){ e.stopPropagation(); edAskClose(); } });
+
+/* ---------- Knoten auf Knoten ziehen: verbinden, lösen, verschieben ---------- */
+function edHasX(a,b){ const net=edRaw(); return !!net && net.links.some(l=>(l[0]===a.id&&l[1]===b.id)||(l[0]===b.id&&l[1]===a.id)); }
+function edAction(a,b,shift){
+  if(!b || b===a) return null;
+  if(!shift){
+    if(a.type==='node' && b.type==='hub' && a.cat!==b.cat) return { kind:'move', txt:'Nach '+CATS[b.cat].name+' verschieben' };
+    if(a.type==='sat' && b.type==='node' && a.pid!==b.id) return { kind:'move', txt:'An '+b.name+' hängen' };
+  }
+  if(edHasX(a,b)) return { kind:'cut', txt:'Verbindung lösen' };
+  if(ADJ.get(a).has(b)) return { kind:'none', txt:'Gehören schon zusammen' };
+  return { kind:'link', txt:'Mit '+b.name+' verbinden' };
+}
+function edLinkStart(n){ ED.link={ a:n, b:null, act:null }; controls.enabled=false; $('edLine').classList.add('on'); }
+function edLinkMove(e){
+  const L=ED.link; if(!L) return;
+  const [ax,ay]=screenOf(L.a), ln=$('edLine').firstElementChild;
+  ln.setAttribute('x1',ax); ln.setAttribute('y1',ay); ln.setAttribute('x2',e.clientX); ln.setAttribute('y2',e.clientY);
+  const b=pick(); L.b=b&&b!==L.a?b:null; L.act=edAction(L.a,L.b,e.shiftKey); hovered=L.b;
+  $('edLine').classList.toggle('cut',!!L.act&&L.act.kind==='cut'); $('edLine').classList.toggle('move',!!L.act&&L.act.kind==='move');
+  const tg=$('edTag'); tg.textContent=L.act?L.act.txt:'Auf einen Knoten ziehen'; tg.classList.add('on'); tg.classList.toggle('bad',!!L.act&&L.act.kind==='none');
+  tg.style.transform=`translate(${e.clientX+14}px,${e.clientY+14}px)`;
+}
+function edLinkEnd(e){
+  const L=ED.link; if(!L) return; ED.link=null; hovered=null;
+  $('edLine').classList.remove('on','cut','move'); $('edTag').classList.remove('on');
+  if(!e) return;
+  setMouse(e); const b=pick(); const act=edAction(L.a,b&&b!==L.a?b:null,e.shiftKey);
+  if(!act || act.kind==='none'){ if(act) toast(act.txt); return; }
+  const a=L.a;
+  if(act.kind==='link') edCommit(d=>{ d.links.push([a.id,b.id]); },a.id,'Verbunden: '+a.name+' ↔ '+b.name);
+  else if(act.kind==='cut') edCommit(d=>{ d.links=d.links.filter(l=>!((l[0]===a.id&&l[1]===b.id)||(l[0]===b.id&&l[1]===a.id))); },a.id,'Verbindung gelöst');
+  else if(act.kind==='move') edCommit(d=>{ const x=d.nodes.find(z=>z.id===a.id); if(!x) return false; if(a.type==='node') x.sector=b.cat; else x.parent=b.id; },a.id,act.txt.replace('verschieben','verschoben').replace('hängen','gehängt'));
+}
+
+$('bEdit').onclick=()=>edToggle();
+$('edDone').onclick=()=>edExit();
+$('edUndo').onclick=()=>edUndo();
+
+/* Leistenhöhe als CSS-Variable: Sektor-Zeile, Panel und Hinweise rutschen mit */
+(function(){ const top=$('top'); const upd=()=>{ const r=top.getBoundingClientRect(); document.documentElement.style.setProperty('--tb',Math.round(r.bottom)+'px'); };
+  if(window.ResizeObserver) new ResizeObserver(upd).observe(top); addEventListener('resize',upd); top.addEventListener('transitionend',upd); upd(); setTimeout(upd,1200); })();
+
 /* peppigminze-Leiste (pm-kit.js): Hub-Link, Ton, Anleitung, Vollbild */
 if(window.PMKit){
-  window.nxKit=PMKit.mount({ id:'nexus', name:'NEXUS', theme:NX_THEME, container:$('pmSlot'), plain:true, compact:'(max-width: 900px)',
+  window.nxKit=PMKit.mount({ id:'nexus', name:'NEXUS', theme:NX_THEME, container:$('pmSlot'), plain:true, compact:'(max-width: 1100px)',
     mode:()=>'home',
     sound:{ get:()=>Sound.started && !Sound.muted, set:on=>{ if(on){ if(!Sound.started) Sound.start(); Sound.set(false); } else Sound.set(true); updateAudioUI(); } },
-    info:Object.assign({},NX_INFO_MAP,{ more:{ label:'Netz bearbeiten', run:()=>{ location.href='index.html#edit='+encodeURIComponent(NETID); } } }),
+    info:Object.assign({},NX_INFO_MAP,{ more:{ label:'Netz bearbeiten', run:()=>edEnter() } }),
     fullscreen:true,
     buttons:{ home:['sound','info','fullscreen'], menu:['sound','info'], play:['sound'] } });
 }
