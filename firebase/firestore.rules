@@ -1,7 +1,8 @@
 rules_version = '2';
 // peppigminze – gemeinsame Datenbank (Projekt silvanos-1e7a0) für alle Apps.
 //
-// 1) BESTAND: GAINFORGE / SILVAN.OS schreiben weiterhin nach users/{uid}/… – unverändert.
+// 1) ALTBESTAND: users/{uid}/… von GAINFORGE / SILVAN.OS bis v3.6 – seit 18.12.2026 nur noch lesbar.
+//    GAINFORGE liegt jetzt unter apps/gainforge/users/{uid}/… und übernimmt die alten Daten beim ersten Login.
 // 2) GLOBAL:  profiles/{uid} (Profil fürs peppigminze-Konto), handles/{name} (Benutzernamen),
 //             apps/{app}/users/{uid}/… (private Daten jeder App), apps/{app}/public/{uid} (Bestenlisten, geprüft),
 //             admins/{uid} (nur von Hand in der Konsole).
@@ -17,13 +18,17 @@ service cloud.firestore {
     function validHandle(h) { return h is string && h.matches('^[a-z0-9._-]{3,24}$'); }
     function shortStr(v, n) { return v is string && v.size() <= n; }
 
-    // ---------- 1) Bestand: GAINFORGE / SILVAN.OS (wie bisher) ----------
+    // ---------- 1) Altbestand: GAINFORGE / SILVAN.OS bis v3.6 (nur lesen) ----------
+    // GAINFORGE ist nach apps/gainforge/users/{uid}/… umgezogen und liest hier nur noch,
+    // um die Daten beim ersten Login zu übernehmen. Gesperrtes Schreiben verhindert, dass
+    // eine alte, noch zwischengespeicherte App-Version Einträge an den alten Ort schreibt,
+    // die dann im neuen Bereich fehlen würden. Gelöscht wird hier nichts.
     match /users/{uid} {
-      allow read, write: if isUser(uid);
-      allow read: if isAdmin();
+      allow read: if isUser(uid) || isAdmin();
+      allow write: if false;
       match /{sub}/{docId} {
-        allow read, write: if isUser(uid) && sub in ['workouts', 'weights', 'calendar'];
-        allow read: if isAdmin();
+        allow read: if (isUser(uid) && sub in ['workouts', 'weights', 'calendar']) || isAdmin();
+        allow write: if false;
       }
     }
 

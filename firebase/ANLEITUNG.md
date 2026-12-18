@@ -1,6 +1,6 @@
 # peppigminze-Konto – Firebase einrichten
 
-Alle peppigminze-Apps teilen sich **ein** Firebase-Projekt: **`silvanos-1e7a0`**. Es ist dasselbe Projekt, das GAINFORGE und SILVAN.OS schon benutzen. Ein Konto gilt für alle Apps. GAINFORGE läuft dabei unverändert weiter.
+Alle peppigminze-Apps teilen sich **ein** Firebase-Projekt: **`silvanos-1e7a0`**. Es ist dasselbe Projekt, das GAINFORGE (früher SILVAN.OS) benutzt. Ein Konto gilt für alle Apps. Seit 18.12.2026 läuft auch GAINFORGE über `pm-cloud.js`.
 
 Du musst vier Dinge in der Konsole erledigen. Das dauert etwa 10 Minuten.
 
@@ -16,7 +16,7 @@ Was sich ändert:
 
 | Bereich | Wer darf was |
 |---|---|
-| `users/{uid}/…` (GAINFORGE, SILVAN.OS) | **unverändert**: nur du selbst, Unterlisten `workouts`, `weights`, `calendar` |
+| `users/{uid}/…` (GAINFORGE bis v3.6) | **nur noch lesen**, nur du selbst, Unterlisten `workouts`, `weights`, `calendar`. GAINFORGE kopiert von hier beim ersten Login nach `apps/gainforge/users/{uid}/…`. Nichts wird gelöscht. |
 | `profiles/{uid}` | dein peppigminze-Profil (Benutzername, Anzeigename), nur du selbst |
 | `handles/{name}` | Benutzernamen, eindeutig über alle Apps. Prüfen, ob ein Name frei ist, darf jeder; eine Liste aller Namen gibt es nicht |
 | `apps/{app}/users/{uid}/…` | private Daten jeder App, z. B. `apps/nexus/users/{uid}/nets/…`, nur du selbst |
@@ -24,9 +24,9 @@ Was sich ändert:
 | `admins/{uid}` | Admins, nur von Hand in der Konsole |
 | alles andere | gesperrt |
 
-Getestet im Firestore-Emulator: **40 von 40 Fällen** bestanden (`firebase/test`, Start mit `npm install && npm test`, braucht Java). 17 davon schlugen mit den alten Regeln fehl. Das umfasst auch das Schreiben von GAINFORGE genau so, wie es heute läuft (`batch.set` auf `users/{uid}` und die drei Unterlisten).
+Getestet im Firestore-Emulator: **56 von 56 Fällen** bestanden (Stand 18.12.2026) (`firebase/test`, Start mit `npm install && npm test`, braucht Java). 17 davon schlugen mit den alten Regeln fehl. Seit 18.12.2026 prüft der Test auch, dass `users/{uid}` nur noch lesbar ist und der Umzug nach `apps/gainforge/users/{uid}` im Batch durchgeht.
 
-> Das Profil liegt absichtlich **nicht** in `users/{uid}`. GAINFORGE überschreibt dieses Dokument bei jedem Speichern komplett, ein Benutzername dort wäre sofort wieder weg.
+> Das Profil liegt absichtlich **nicht** in `users/{uid}`. Dieser alte Bereich gehört GAINFORGE bis v3.6 und ist eingefroren.
 
 ## 2. NEXUS als Adresse freischalten (Pflicht)
 
@@ -88,7 +88,7 @@ Kopier die Datei `pm-cloud.js` unverändert in die App, wie `pm-kit.js`:
 
 Für die Bestenliste braucht das Konto einen Benutzernamen; der Name im Eintrag ist immer dieser. Neue Punkte-Felder oder eine andere Obergrenze pro App kommen in `firestore.rules` (`scoreKeys`, `maxScore`). Die Fehlermeldungen kommen auf Deutsch (Schweiz). Das Firebase-SDK lädt erst beim Aufruf von `init`.
 
-**GAINFORGE und SILVAN.OS** können später ebenfalls auf `pm-cloud.js` umziehen. Dabei würden ihre Daten nach `apps/gainforge/…` wandern. Das ist nicht nötig, solange alles läuft.
+**GAINFORGE** ist am 18.12.2026 auf `pm-cloud.js` umgezogen (App-ID `gainforge`, Daten unter `apps/gainforge/users/{uid}/…`). Der Umzug passiert pro Konto beim ersten Login automatisch und verlustfrei. `users/{uid}` bleibt als Sicherung liegen und kann frühestens gelöscht werden, wenn alle Konten umgezogen sind (in der Konsole: Wurzel-Dokument `apps/gainforge/users/{uid}/state/main` mit Feld `_migratedFrom` vorhanden).
 
 ## Schick mir nie
 

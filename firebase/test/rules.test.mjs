@@ -162,15 +162,51 @@ test('grosse Liste: 1500 Einträge, Top 100 sortiert lesen', async () => {
   if (qs.size !== 100) throw new Error('erwartet 100, bekommen ' + qs.size);
 });
 
-// ---------- Bestand bleibt wie er war ----------
-test('GAINFORGE: batch.set auf users/{uid} und Unterlisten geht weiter', async () => {
-  const f = db(A), b = writeBatch(f);
-  b.set(doc(f, 'users', A), { anything: 1 });
-  for (const s of ['workouts', 'weights', 'calendar']) b.set(doc(f, `users/${A}/${s}/x`), { v: 1 });
-  await assertSucceeds(b.commit());
+// ---------- GAINFORGE: Altbestand users/{uid} nur lesen, neuer Bereich apps/gainforge ----------
+const seedLegacy = () => env.withSecurityRulesDisabled(async c => {
+  const f = c.firestore();
+  await setDoc(doc(f, 'users', A), { xp: 5, email: 'a@x.ch' });
+  for (const s of ['workouts', 'weights', 'calendar']) await setDoc(doc(f, `users/${A}/${s}/x`), { v: 1 });
 });
-test('GAINFORGE: fremde Unterliste: nein', () =>
-  assertFails(setDoc(doc(db(A), `users/${A}/secret/x`), { v: 1 })));
+test('GAINFORGE alt: eigene Daten unter users/{uid} lesen geht', async () => {
+  await seedLegacy();
+  await assertSucceeds(getDoc(doc(db(A), 'users', A)));
+  for (const s of ['workouts', 'weights', 'calendar']) await assertSucceeds(getDocs(collection(db(A), `users/${A}/${s}`)));
+});
+test('GAINFORGE alt: fremde Daten lesen: nein', async () => {
+  await seedLegacy();
+  await assertFails(getDoc(doc(db(B), 'users', A)));
+  await assertFails(getDocs(collection(db(B), `users/${A}/workouts`)));
+});
+test('GAINFORGE alt: Schreiben und Löschen unter users/{uid}: nein (eingefroren)', async () => {
+  await seedLegacy();
+  await assertFails(setDoc(doc(db(A), 'users', A), { xp: 6 }));
+  await assertFails(updateDoc(doc(db(A), 'users', A), { xp: 6 }));
+  await assertFails(deleteDoc(doc(db(A), 'users', A)));
+  for (const s of ['workouts', 'weights', 'calendar']) {
+    await assertFails(setDoc(doc(db(A), `users/${A}/${s}/y`), { v: 1 }));
+    await assertFails(deleteDoc(doc(db(A), `users/${A}/${s}/x`)));
+  }
+});
+test('GAINFORGE alt: andere Unterliste: nein', () =>
+  assertFails(getDoc(doc(db(A), `users/${A}/secret/x`))));
+test('GAINFORGE alt: Admin darf lesen', async () => {
+  await seedLegacy();
+  await assertSucceeds(getDoc(doc(db('boss'), 'users', A)));
+});
+test('GAINFORGE neu: Umzug nach apps/gainforge/users/{uid} im Batch geht', async () => {
+  const f = db(A), b = writeBatch(f);
+  for (const s of ['workouts', 'weights', 'calendar']) b.set(doc(f, `apps/gainforge/users/${A}/${s}/x`), { v: 1 });
+  b.set(doc(f, `apps/gainforge/users/${A}/state/main`), { xp: 5, _migratedFrom: `users/${A}`, _migratedAt: serverTimestamp() });
+  await assertSucceeds(b.commit());
+  await assertSucceeds(updateDoc(doc(f, `apps/gainforge/users/${A}/state/main`), { xp: 6 }));
+  await assertSucceeds(deleteDoc(doc(f, `apps/gainforge/users/${A}/workouts/x`)));
+});
+test('GAINFORGE neu: fremder Bereich lesen/schreiben: nein', async () => {
+  await assertFails(getDoc(doc(db(B), `apps/gainforge/users/${A}/state/main`)));
+  await assertFails(setDoc(doc(db(B), `apps/gainforge/users/${A}/workouts/x`), { v: 1 }));
+  await assertFails(getDoc(doc(anon(), `apps/gainforge/users/${A}/state/main`)));
+});
 test('private App-Daten: eigene ja, fremde nein', async () => {
   await assertSucceeds(setDoc(doc(db(A), `apps/nexus/users/${A}/nets/n1`), { name: 'x' }));
   await assertFails(getDoc(doc(db(B), `apps/nexus/users/${A}/nets/n1`)));
