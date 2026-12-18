@@ -5,7 +5,7 @@
    Mint (#3DFFB5) gehört allein peppigminze.com und kommt hier nicht vor. */
 :root{
   /* Kit-Tokens (Namen wie im Design-Paket) */
-  --bg:#02040a; --surface:#0b1122; --text:#e6eeff; --muted:#93a3c8; --faint:#5d6a8c;
+  --bg:#02040a; --surface:#0b1122; --text:#e6eeff; --muted:#93a3c8; --faint:#717ea1;
   --accent:#ff2bd6; --on-accent:#02040a;
   --line:rgba(147,163,200,.18); --line-strong:rgba(255,43,214,.5);
   /* Die fünf Sektorfarben des Netzes, einzeln eingesetzt */
