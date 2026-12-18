@@ -6,6 +6,8 @@
 <title>NEXUS · Deine Netze</title>
 <meta name="description" content="NEXUS – baue dein eigenes 3D-Netz aus Projekten, Ideen und Plänen.">
 <meta name="theme-color" content="#02040a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/nexus.css">
@@ -157,5 +159,6 @@
 <script src="pm-cloud.js"></script>
 <script src="js/egg.js"></script>
 <script src="js/hub.js"></script>
+<script>if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });</script>
 </body>
 </html>

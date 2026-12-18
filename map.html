@@ -7,6 +7,8 @@
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#02040a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <style>
 :root{
   --bg:#02040a; --fg:#dbe7ff; --mute:rgba(200,215,245,.52); --faint:rgba(170,200,255,.12);
@@ -2595,5 +2597,6 @@ applyViewOffset();
 frame();
 })();
 </script>
+<script>if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });</script>
 </body>
 </html>
