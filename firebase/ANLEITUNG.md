@@ -20,11 +20,11 @@ Was sich ändert:
 | `profiles/{uid}` | dein peppigminze-Profil (Benutzername, Anzeigename), nur du selbst |
 | `handles/{name}` | Benutzernamen, eindeutig über alle Apps. Prüfen, ob ein Name frei ist, darf jeder; eine Liste aller Namen gibt es nicht |
 | `apps/{app}/users/{uid}/…` | private Daten jeder App, z. B. `apps/nexus/users/{uid}/nets/…`, nur du selbst |
-| `apps/{app}/public/…` | Öffentliches wie Bestenlisten: alle lesen, jeder schreibt nur seine eigenen Einträge |
+| `apps/{app}/public/{uid}` | Bestenlisten: alle lesen (höchstens 100 auf einmal), jedes Konto hat einen Eintrag. Name = Benutzername, Serverzeit, nur erlaubte Punkte-Felder als ganze Zahl bis zur Obergrenze der App, Bestwerte können nur steigen, höchstens alle 5 s |
 | `admins/{uid}` | Admins, nur von Hand in der Konsole |
 | alles andere | gesperrt |
 
-Getestet im Firestore-Emulator: **44 von 44 Fällen** bestanden. Das umfasst auch das Schreiben von GAINFORGE genau so, wie es heute läuft (`batch.set` auf `users/{uid}` und die drei Unterlisten).
+Getestet im Firestore-Emulator: **40 von 40 Fällen** bestanden (`firebase/test`, Start mit `npm install && npm test`, braucht Java). 17 davon schlugen mit den alten Regeln fehl. Das umfasst auch das Schreiben von GAINFORGE genau so, wie es heute läuft (`batch.set` auf `users/{uid}` und die drei Unterlisten).
 
 > Das Profil liegt absichtlich **nicht** in `users/{uid}`. GAINFORGE überschreibt dieses Dokument bei jedem Speichern komplett, ein Benutzername dort wäre sofort wieder weg.
 

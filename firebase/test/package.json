@@ -1,0 +1,14 @@
+{
+  "name": "peppigminze-rules-test",
+  "private": true,
+  "type": "module",
+  "description": "Emulator-Test für firebase/firestore.rules – nur lokal, gehört nicht zur Seite",
+  "scripts": {
+    "test": "firebase --config ../firebase.json emulators:exec --only firestore --project demo-peppigminze \"node --test rules.test.mjs\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.0",
+    "firebase": "^12.0.0",
+    "firebase-tools": "^14.0.0"
+  }
+}

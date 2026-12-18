@@ -3,7 +3,7 @@ rules_version = '2';
 //
 // 1) BESTAND: GAINFORGE / SILVAN.OS schreiben weiterhin nach users/{uid}/… – unverändert.
 // 2) GLOBAL:  profiles/{uid} (Profil fürs peppigminze-Konto), handles/{name} (Benutzernamen),
-//             apps/{app}/users/{uid}/… (private Daten jeder App), apps/{app}/public/… (z. B. Bestenlisten),
+//             apps/{app}/users/{uid}/… (private Daten jeder App), apps/{app}/public/{uid} (Bestenlisten, geprüft),
 //             admins/{uid} (nur von Hand in der Konsole).
 // Grundsatz: Jeder liest und schreibt nur seine eigenen Daten.
 // Einfügen unter: Firebase Console → Firestore Database → Regeln → Veröffentlichen
@@ -59,13 +59,43 @@ service cloud.firestore {
       allow read: if validApp(app) && isAdmin();
     }
 
-    // ---------- 2d) Öffentliche Daten jeder App ----------
-    match /apps/{app}/public/{docId} {
-      allow read: if validApp(app);
-      allow create: if validApp(app) && signedIn() && request.resource.data.uid == request.auth.uid;
-      allow update: if validApp(app) && signedIn() && resource.data.uid == request.auth.uid
-                    && request.resource.data.uid == request.auth.uid;
-      allow delete: if validApp(app) && signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+    // ---------- 2d) Öffentliche Daten jeder App (Bestenlisten) ----------
+    // Ein Eintrag pro Konto und App: apps/{app}/public/{uid}
+    //   { uid, name, updatedAt, <Punkte-Felder> }
+    // - name muss der Benutzername (handle) des Kontos sein → kein Fälschen fremder Namen
+    // - updatedAt muss die Serverzeit sein (serverTimestamp()), höchstens ein Schreiben alle 5 s
+    // - nur die Punkte-Felder der App, ganze Zahlen von 0 bis zur Obergrenze der App
+    // - Punkte können nur steigen (Bestwerte), nie sinken
+    // - lesen: einzeln oder als Liste mit höchstens 100 Einträgen
+    function scoreKeys(app) {
+      return app == 'blackout' ? ['overall', 'w1', 'w2', 'w3', 'w4'] : ['score'];
+    }
+    function maxScore(app) {
+      return app == 'blackout' ? 250000 : 1000000000;
+    }
+    function okScore(d, k, max) { return !(k in d) || (d[k] is int && d[k] >= 0 && d[k] <= max); }
+    function notLower(k)        { return !(k in resource.data) || request.resource.data.get(k, 0) >= resource.data[k]; }
+    function validEntry(app, uid) {
+      let d = request.resource.data;
+      let max = maxScore(app);
+      return d.keys().hasAll(['uid', 'name', 'updatedAt'])
+        && d.keys().hasOnly(['uid', 'name', 'updatedAt'].concat(scoreKeys(app)))
+        && d.uid == uid
+        && d.name == get(/databases/$(database)/documents/profiles/$(uid)).data.handle
+        && d.updatedAt == request.time
+        && okScore(d, 'score', max) && okScore(d, 'overall', max)
+        && okScore(d, 'w1', max) && okScore(d, 'w2', max) && okScore(d, 'w3', max) && okScore(d, 'w4', max);
+    }
+
+    match /apps/{app}/public/{uid} {
+      allow get:    if validApp(app);
+      allow list:   if validApp(app) && request.query.limit <= 100;
+      allow create: if validApp(app) && isUser(uid) && validEntry(app, uid);
+      allow update: if validApp(app) && isUser(uid) && validEntry(app, uid)
+                    && request.time > resource.data.updatedAt + duration.value(5, 's')
+                    && notLower('score') && notLower('overall')
+                    && notLower('w1') && notLower('w2') && notLower('w3') && notLower('w4');
+      allow delete: if validApp(app) && (isUser(uid) || isAdmin());
     }
 
     // ---------- 2e) Admins: nur von Hand in der Konsole ----------
