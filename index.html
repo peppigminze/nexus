@@ -35,24 +35,49 @@
         <h1 class="big">nexus</h1>
         <p class="lead">Dein Leben als 3D-Netz: Projekte, Ideen und Pläne als leuchtende Knoten. Baue eigene Netze, importiere sie und wechsle mit einem Klick.</p>
         <ul class="feat mono">
-          <li><b style="color:#ff2bd6">01</b> Konto erstellen – läuft komplett im Browser</li>
+          <li><b style="color:#ff2bd6">01</b> Mit deinem peppigminze-Konto anmelden – gilt für alle Apps</li>
           <li><b style="color:#00f0ff">02</b> Netz bauen, importieren oder Vorlage nehmen</li>
           <li><b style="color:#a8ff1a">03</b> In der 3D-Karte erkunden, fliegen, fragen</li>
         </ul>
       </div>
       <div class="card authcard">
-        <div class="seg" role="tablist">
-          <button id="tLogin" aria-pressed="true">Anmelden</button>
-          <button id="tReg" aria-pressed="false">Konto erstellen</button>
+        <!-- peppigminze-Konto (Firebase) -->
+        <div id="cloudBox">
+          <div class="authhead"><span class="badge" style="--c:#00f0ff"><span class="d"></span>peppigminze-Konto</span><span class="faint small mono" id="cloudState">verbinde …</span></div>
+          <div class="seg" role="tablist">
+            <button id="cLoginT" aria-pressed="true">Anmelden</button>
+            <button id="cRegT" aria-pressed="false">Konto erstellen</button>
+          </div>
+          <form id="fCloud" autocomplete="on" novalidate>
+            <label class="f">E-Mail<input class="input" id="cEmail" type="email" required autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="du@beispiel.ch"></label>
+            <div class="g2" id="cRegFields" hidden>
+              <label class="f">Benutzername<input class="input" id="cHandle" autocapitalize="off" spellcheck="false" maxlength="24" placeholder="z.B. silvan"></label>
+              <label class="f">Anzeigename<input class="input" id="cDispN" maxlength="40" placeholder="z.B. Silvan"></label>
+            </div>
+            <label class="f">Passwort<input class="input" id="cPw" type="password" required autocomplete="current-password" minlength="6"></label>
+            <div class="err" id="cAErr" role="alert"></div>
+            <div class="row wrapr"><button class="btn primary" id="cGo" type="submit">Anmelden →</button><button class="btn ghost sm" type="button" id="cForgot">Passwort vergessen?</button></div>
+          </form>
+          <p class="note mono">Gleiches Konto wie GAINFORGE und SILVAN.OS. Deine Netze liegen in der Cloud und sind auf jedem Gerät da.</p>
+          <button class="btn ghost sm" type="button" id="toLocal">Ohne Konto weiter – nur auf diesem Gerät →</button>
         </div>
-        <form id="fAuth" autocomplete="on" novalidate>
-          <label class="f" id="lDisp" hidden>Anzeigename<input class="input" id="aDisp" maxlength="40" autocomplete="nickname" placeholder="z.B. Silvan"></label>
-          <label class="f">Benutzername<input class="input" id="aUser" required autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="z.B. silvan"></label>
-          <label class="f">Passwort<input class="input" id="aPw" type="password" required autocomplete="current-password" minlength="6"></label>
-          <div class="err" id="aErr" role="alert"></div>
-          <button class="btn primary" id="aGo" type="submit">Anmelden →</button>
-        </form>
-        <p class="note mono">Konten und Netze werden nur in diesem Browser gespeichert. Für ein anderes Gerät: Netz exportieren und dort importieren.</p>
+        <!-- lokales Konto (nur dieser Browser) -->
+        <div id="localBox" hidden>
+          <div class="authhead"><span class="badge" style="--c:#ff8a1f"><span class="d"></span>Nur dieses Gerät</span></div>
+          <div class="seg" role="tablist">
+            <button id="tLogin" aria-pressed="true">Anmelden</button>
+            <button id="tReg" aria-pressed="false">Konto erstellen</button>
+          </div>
+          <form id="fAuth" autocomplete="on" novalidate>
+            <label class="f" id="lDisp" hidden>Anzeigename<input class="input" id="aDisp" maxlength="40" autocomplete="nickname" placeholder="z.B. Silvan"></label>
+            <label class="f">Benutzername<input class="input" id="aUser" required autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="z.B. silvan"></label>
+            <label class="f">Passwort<input class="input" id="aPw" type="password" required autocomplete="current-password" minlength="6"></label>
+            <div class="err" id="aErr" role="alert"></div>
+            <button class="btn primary" id="aGo" type="submit">Anmelden →</button>
+          </form>
+          <p class="note mono">Konten und Netze liegen nur in diesem Browser. Für ein anderes Gerät: Netz exportieren und dort importieren.</p>
+          <button class="btn ghost sm" type="button" id="toCloud">← Zurück zum peppigminze-Konto</button>
+        </div>
       </div>
     </div>
   </section>
@@ -75,7 +100,8 @@
       <div class="grid" id="netGrid"></div>
 
       <div class="card acc">
-        <h2 class="h2">Konto</h2>
+        <h2 class="h2">Konto <span class="badge" id="accKind" style="--c:#00f0ff;margin-left:8px;vertical-align:middle"></span></h2>
+        <p class="muted small mono" id="accInfo" style="margin:-8px 0 14px"></p>
         <div class="accgrid">
           <label class="f">Anzeigename<input class="input" id="cDisp" maxlength="40"></label>
           <div class="f"><span>Passwort ändern</span>
@@ -85,6 +111,7 @@
         <div class="err" id="cErr"></div>
         <div class="row wrapr">
           <button class="btn sm tone cyan" id="bBackup">Alle Netze sichern (JSON)</button>
+          <button class="btn sm tone violet" id="bTakeLocal" hidden>Netze aus lokalem Konto übernehmen</button>
           <button class="btn sm danger" id="bDelAcc">Konto löschen</button>
         </div>
       </div>
@@ -119,7 +146,7 @@
   </section>
 </main>
 
-<footer class="foot"><div class="wrap mono"><span>© 2026 peppigminze · NEXUS</span><span>läuft lokal im Browser</span></div></footer>
+<footer class="foot"><div class="wrap mono"><span>© 2026 peppigminze · NEXUS</span><span>peppigminze-Konto · Netze in der Cloud oder nur lokal</span></div></footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="pm-kit.js"></script>
@@ -127,6 +154,7 @@
 <script src="js/core.js"></script>
 <script src="js/icons.js"></script>
 <script src="js/nets/claude-chat.js"></script>
+<script src="pm-cloud.js"></script>
 <script src="js/egg.js"></script>
 <script src="js/hub.js"></script>
 </body>

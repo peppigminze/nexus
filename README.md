@@ -17,7 +17,9 @@ Die App ist rein statisch und braucht keinen Build-Schritt und keinen Server.
 |---|---|
 | `index.html` | Anmeldung, Übersicht deiner Netze, Editor, Import und Export |
 | `map.html` | Die 3D-Karte (Three.js). Lädt das aktive Netz des angemeldeten Kontos |
-| `js/core.js` | Konten, Sitzung, Speicher pro Konto und das Netz-Format mit Validierung |
+| `js/core.js` | Konten, Sitzung, Speicher pro Konto, Cloud-Abgleich und das Netz-Format mit Validierung |
+| `pm-cloud.js` | peppigminze-Konto und gemeinsame Datenbank (Firebase), für alle Apps gleich |
+| `firebase/` | Firestore-Regeln und Anleitung zur Einrichtung |
 | `js/hub.js` | Logik der Startseite und des Editors |
 | `js/nets/claude-chat.js` | Das ursprüngliche **Claude-Chat-Netz** als Vorlage |
 | `js/icons.js` | Icon-Bibliothek für Sektoren und Knoten |
@@ -50,11 +52,14 @@ theme: { bg: '#02040a', surface: '#0b1122', text: '#e6eeff', muted: '#93a3c8', a
 
 ## Konten
 
-- Die Konten liegen im **localStorage dieses Browsers**. Passwörter werden mit PBKDF2 (SHA-256, 150 000 Runden) gehasht.
-- Jedes Konto hat seine eigenen Netze. Auch der Zustand der Karte (Besuche, Lesezeichen, Effektstufe) wird pro Konto und pro Netz gespeichert.
-- Konten mit dem Namen `silvan` oder `peppigminze` bekommen beim Erstellen automatisch das **Claude-Chat-Netz**. Die Liste steht in `js/core.js` unter `ownerAccounts`.
-- Andere Konten starten mit einem kleinen Starter-Netz.
-- **Wichtig:** Die Anmeldung trennt Konten auf einem Gerät. Gegen jemanden mit Zugriff auf deinen Browser schützt sie nicht. Es gibt keinen Server und darum keinen Abgleich zwischen Geräten. Um ein Netz auf ein anderes Gerät zu bringen, exportierst du es und importierst es dort.
+Es gibt zwei Arten:
+
+- **peppigminze-Konto (Standard):** Die Anmeldung läuft mit E-Mail und Passwort über Firebase (`pm-cloud.js`, Projekt `silvanos-1e7a0`). Es ist dasselbe Konto wie in GAINFORGE und SILVAN.OS. Die Netze liegen in Firestore unter `apps/nexus/users/{uid}/nets/{id}` und sind auf jedem Gerät da. Lokal bleibt ein Zwischenspeicher: Die Karte lädt sofort und funktioniert auch offline, Änderungen werden nachgeschickt. Konten aus GAINFORGE wählen beim ersten Login einmal einen Benutzernamen.
+- **Nur dieses Gerät:** Das lokale Konto im Browser von vorher (PBKDF2-gehasht). Nimmst du später ein peppigminze-Konto, übernimmst du die Netze mit „Netze aus lokalem Konto übernehmen“.
+
+Die Einrichtung in der Firebase-Konsole steht in [`firebase/ANLEITUNG.md`](firebase/ANLEITUNG.md), die Regeln in [`firebase/firestore.rules`](firebase/firestore.rules). Das Claude-Chat-Netz bekommen Konten mit Admin-Eintrag oder mit dem Benutzernamen `silvan` bzw. `peppigminze`.
+
+Lokale Tests gegen die Firebase-Emulatoren: `index.html?emu` auf `127.0.0.1` (Auth auf Port 9099, Firestore auf Port 8089).
 
 ## Netze
 

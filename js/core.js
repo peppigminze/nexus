@@ -47,11 +47,31 @@ const Auth = {
   accounts() { return ls.get('accounts', {}); },
   current() {
     const s = ls.get('session', null);
-    if (!s || !s.user || s.exp < Date.now() || !this.accounts()[s.user]) return null;
+    if (!s || !s.user || s.exp < Date.now()) return null;
+    if (s.cloud) return { user: s.user, cloud: true, uid: s.uid, email: s.email, handle: s.handle, display: s.display || s.handle, admin: !!s.admin };
+    if (!this.accounts()[s.user]) return null;
     Nets.migrate(s.user);
     return Object.assign({ user: s.user }, this.accounts()[s.user]);
   },
-  isOwner(user) { return CFG.ownerAccounts.includes(String(user || '').toLowerCase()); },
+  isOwner(user) {
+    const s = ls.get('session', null);
+    if (s && s.cloud && s.user === user) return !!s.admin || CFG.ownerAccounts.includes(String(s.handle || '').toLowerCase());
+    return CFG.ownerAccounts.includes(String(user || '').toLowerCase());
+  },
+  /* peppigminze-Konto (Firebase): lokaler Schlüssel c_<uid>, Netze werden mit der Cloud abgeglichen */
+  startCloud(u, profile, admin) {
+    const user = 'c_' + u.uid;
+    ls.set('session', { user, cloud: true, uid: u.uid, email: u.email, handle: profile.handle, display: profile.displayName || profile.handle, admin: !!admin, exp: Date.now() + 365 * 864e5 });
+    return user;
+  },
+  updateCloud(patch) { const s = ls.get('session', null); if (s && s.cloud) ls.set('session', Object.assign(s, patch)); },
+  /* lokales Konto prüfen, ohne die Sitzung zu wechseln (zum Übernehmen der Netze) */
+  async verifyLocal(name, pw) {
+    const user = String(name || '').trim().toLowerCase(), a = this.accounts()[user];
+    if (!a) throw new Error('Lokales Konto nicht gefunden.');
+    if ((await hashPw(pw, a.salt)).hash !== a.hash) throw new Error('Passwort stimmt nicht.');
+    return user;
+  },
   async register(name, pw, display) {
     const user = String(name || '').trim().toLowerCase();
     if (!/^[a-z0-9._-]{3,24}$/.test(user)) throw new Error('Benutzername: 3–24 Zeichen, nur a–z, 0–9, Punkt, Strich.');
@@ -197,17 +217,19 @@ const Nets = {
   list(user) { return ls.get(this._k(user, 'index'), []); },
   _saveIndex(user, idx) { ls.set(this._k(user, 'index'), idx); },
   get(user, id) { return ls.get(this._k(user, 'net.' + id), null); },
-  save(user, net) {
+  save(user, net, opt = {}) {
     if (!net.id) net.id = uid('n');
-    net.updated = Date.now();
+    if (!opt.keepTime || !net.updated) net.updated = Date.now();
     if (!ls.set(this._k(user, 'net.' + net.id), net)) throw new Error('Speicher voll – exportiere und lösche alte Netze.');
+    if (!opt.silent) Sync.queue(user, net.id, 'set');
     const idx = this.list(user).filter(x => x.id !== net.id);
     idx.push({ id: net.id, name: net.name, updated: net.updated, ...Model.stats(net) });
     idx.sort((a, b) => b.updated - a.updated);
     this._saveIndex(user, idx);
     return net;
   },
-  remove(user, id) {
+  remove(user, id, opt = {}) {
+    if (!opt.silent) Sync.queue(user, id, 'del');
     ls.del(this._k(user, 'net.' + id));
     ls.keys(this._k(user, 'm.' + id + '.')).forEach(k => ls.del(k));
     this._saveIndex(user, this.list(user).filter(x => x.id !== id));
@@ -229,7 +251,8 @@ const Nets = {
   exportData(user, id) { const n = this.get(user, id); if (!n) return null; const c = JSON.parse(JSON.stringify(n)); delete c.created; return c; },
   seed(user) {
     if (this.list(user).length) return;
-    const acc = Auth.accounts()[user] || {};
+    const me = Auth.current();
+    const acc = (me && me.user === user) ? me : (Auth.accounts()[user] || {});
     if (Auth.isOwner(user) && window.NX_TEMPLATES && window.NX_TEMPLATES['claude-chat']) {
       const n = this.create(user, Model.normalize(window.NX_TEMPLATES['claude-chat']).net);
       n.name = 'Claude-Chat-Netz'; this.save(user, n); this.setActive(user, n.id);
@@ -252,5 +275,65 @@ const Nets = {
   scope(user, id) { return P + this._k(user, 'm.' + id + '.'); }
 };
 
-window.NX = { CFG, Auth, Nets, Model, slug, uid, esc, PALETTE, ls };
+/* ---------------- Cloud-Abgleich (nur für peppigminze-Konten) ----------------
+   Firestore: apps/nexus/users/{uid}/nets/{id} = { name, updated, json }
+   (json als Text, weil Firestore keine Listen in Listen speichern kann, z. B. links [[a,b]]).
+   Lokal bleibt ein Zwischenspeicher: Karte lädt sofort und auch offline.
+   Offene Änderungen stehen in u.<user>.pending und werden nachgeschickt. */
+const Sync = {
+  cloud: null, state: 'off', listeners: new Set(), timer: 0, busy: null,
+  isCloud(user) { return String(user || '').startsWith('c_'); },
+  attach(cloud) { this.cloud = cloud; this._set('idle'); },
+  detach() { this.cloud = null; this._set('off'); },
+  on(cb) { this.listeners.add(cb); return () => this.listeners.delete(cb); },
+  _set(st, info) { this.state = st; this.info = info || ''; this.listeners.forEach(cb => { try { cb(st, this.info); } catch (e) {} }); },
+  pending(user) { return ls.get(Nets._k(user, 'pending'), {}); },
+  _savePending(user, p) { ls.set(Nets._k(user, 'pending'), p); },
+  queue(user, id, op) {
+    if (!this.isCloud(user)) return;
+    const p = this.pending(user); p[id] = op; this._savePending(user, p);
+    this._set('pending');
+    clearTimeout(this.timer); this.timer = setTimeout(() => this.flush(user), 500);
+  },
+  async flush(user) {
+    if (!this.cloud || !this.isCloud(user)) return;
+    if (this.busy) { await this.busy; }
+    const run = (async () => {
+      const p = this.pending(user), ids = Object.keys(p);
+      if (!ids.length) { this._set('synced'); return; }
+      this._set('syncing');
+      try {
+        for (const id of ids) {
+          if (p[id] === 'del') await this.cloud.data.del('nets', id);
+          else { const n = Nets.get(user, id); if (n) await this.cloud.data.set('nets', id, { name: n.name, updated: n.updated || Date.now(), json: JSON.stringify(n) }); }
+          const cur = this.pending(user); if (cur[id] === p[id]) { delete cur[id]; this._savePending(user, cur); }
+        }
+        this._set(Object.keys(this.pending(user)).length ? 'pending' : 'synced');
+      } catch (e) { this._set('error', (this.cloud.errorText && this.cloud.errorText(e)) || String(e)); }
+    })();
+    this.busy = run; await run; this.busy = null;
+  },
+  /* Cloud → lokal. Neueres gewinnt, offene lokale Änderungen werden hochgeladen. */
+  async pull(user) {
+    if (!this.cloud || !this.isCloud(user)) return;
+    this._set('syncing');
+    try {
+      const remote = await this.cloud.data.list('nets'), pend = this.pending(user), seen = new Set();
+      for (const r of remote) {
+        seen.add(r.id);
+        if (pend[r.id]) continue;                                   // lokale Änderung wartet → gewinnt
+        const loc = Nets.get(user, r.id);
+        if (!loc || (r.updated || 0) > (loc.updated || 0)) {
+          let net; try { net = JSON.parse(r.json); } catch (e) { continue; }
+          net.id = r.id; Nets.save(user, net, { keepTime: true, silent: true });
+        }
+      }
+      Nets.list(user).forEach(x => { if (!seen.has(x.id) && !pend[x.id]) Nets.remove(user, x.id, { silent: true }); });
+      await this.flush(user);
+      if (this.state !== 'error') this._set('synced');
+    } catch (e) { this._set('error', (this.cloud.errorText && this.cloud.errorText(e)) || String(e)); }
+  }
+};
+
+window.NX = { CFG, Auth, Nets, Model, Sync, slug, uid, esc, PALETTE, ls };
 })();

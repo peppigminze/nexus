@@ -1,0 +1,93 @@
+# peppigminze-Konto – Firebase einrichten
+
+Alle peppigminze-Apps teilen sich **ein** Firebase-Projekt: **`silvanos-1e7a0`**. Es ist dasselbe Projekt, das GAINFORGE und SILVAN.OS schon benutzen. Ein Konto gilt für alle Apps. GAINFORGE läuft dabei unverändert weiter.
+
+Du musst vier Dinge in der Konsole erledigen. Das dauert etwa 10 Minuten.
+
+---
+
+## 1. Neue Regeln einfügen (Pflicht)
+
+1. Öffne <https://console.firebase.google.com/project/silvanos-1e7a0/firestore/rules>.
+2. Ersetz den ganzen Inhalt durch **`firestore.rules`** aus diesem Ordner.
+3. Klick auf **Veröffentlichen**.
+
+Was sich ändert:
+
+| Bereich | Wer darf was |
+|---|---|
+| `users/{uid}/…` (GAINFORGE, SILVAN.OS) | **unverändert**: nur du selbst, Unterlisten `workouts`, `weights`, `calendar` |
+| `profiles/{uid}` | dein peppigminze-Profil (Benutzername, Anzeigename), nur du selbst |
+| `handles/{name}` | Benutzernamen, eindeutig über alle Apps. Prüfen, ob ein Name frei ist, darf jeder; eine Liste aller Namen gibt es nicht |
+| `apps/{app}/users/{uid}/…` | private Daten jeder App, z. B. `apps/nexus/users/{uid}/nets/…`, nur du selbst |
+| `apps/{app}/public/…` | Öffentliches wie Bestenlisten: alle lesen, jeder schreibt nur seine eigenen Einträge |
+| `admins/{uid}` | Admins, nur von Hand in der Konsole |
+| alles andere | gesperrt |
+
+Getestet im Firestore-Emulator: **44 von 44 Fällen** bestanden. Das umfasst auch das Schreiben von GAINFORGE genau so, wie es heute läuft (`batch.set` auf `users/{uid}` und die drei Unterlisten).
+
+> Das Profil liegt absichtlich **nicht** in `users/{uid}`. GAINFORGE überschreibt dieses Dokument bei jedem Speichern komplett, ein Benutzername dort wäre sofort wieder weg.
+
+## 2. NEXUS als Adresse freischalten (Pflicht)
+
+1. Öffne **Authentication → Einstellungen → Autorisierte Domains**.
+2. Klick auf **Domain hinzufügen**:
+   ```
+   peppigminze.github.io
+   ```
+   `gainforge.peppigminze.com` und `localhost` sind vermutlich schon drin. Falls NEXUS eine eigene Subdomain bekommt, kommt später noch `nexus.peppigminze.com` dazu.
+
+## 3. Dich als Admin eintragen (empfohlen)
+
+1. Melde dich einmal in NEXUS an. Mit deinem GAINFORGE-Login wählst du dabei einmalig einen Benutzernamen, z. B. `silvan`.
+2. Kopier unter **Authentication → Nutzer** die **Nutzer-UID** deines Kontos.
+3. Geh auf **Firestore → Daten → Sammlung starten**. Die Sammlungs-ID ist `admins`, die Dokument-ID **deine UID**, und als Feld setzt du `role` (String) = `owner`.
+
+Dann bekommt dein Konto das Claude-Chat-Netz automatisch. Ausserdem kannst du alle Daten lesen, zum Beispiel zur Kontrolle, aber nichts Fremdes verändern. Mit dem Benutzernamen `silvan` oder `peppigminze` klappt das Claude-Chat-Netz auch ohne Admin-Eintrag.
+
+## 4. E-Mails auf Deutsch (empfohlen)
+
+Unter **Authentication → Templates** stellst du die Vorlagensprache auf **Deutsch** und den Absendernamen auf **peppigminze**. Diese Mails kommen bei Passwort-Reset und E-Mail-Bestätigung.
+
+## Optional: API-Schlüssel einschränken
+
+Der `apiKey` steht in jeder App sichtbar im Code und ist kein Geheimnis, die Sicherheit kommt von den Regeln. Trotzdem kannst du ihn auf deine Seiten begrenzen:
+
+1. Öffne <https://console.cloud.google.com/apis/credentials?project=silvanos-1e7a0>.
+2. Wähl **Browser key (auto created by Firebase)**, dann bei der Anwendungseinschränkung **Websites**.
+3. Trag ein:
+   ```
+   https://peppigminze.com/*
+   https://*.peppigminze.com/*
+   https://peppigminze.github.io/*
+   https://silvanos-1e7a0.firebaseapp.com/*
+   http://localhost/*
+   http://127.0.0.1/*
+   ```
+
+---
+
+## Für jede weitere App: `pm-cloud.js`
+
+Kopier die Datei `pm-cloud.js` unverändert in die App, wie `pm-kit.js`:
+
+```html
+<script src="pm-cloud.js"></script>
+<script>
+  const cloud = await PMCloud.init({ app: 'meine-app' });     // App-ID: a–z, 0–9, Strich
+  cloud.onUser(u => { /* u = { uid, email } oder null */ });
+  await cloud.signIn(email, passwort);
+  await cloud.signUp(email, passwort, { handle: 'name', displayName: 'Name' });
+  const profil = await cloud.profile();                       // null → cloud.claimHandle(name, anzeigename)
+  await cloud.data.set('spielstand', 'slot1', { level: 3 });  // apps/meine-app/users/{uid}/spielstand/slot1
+  const alles = await cloud.data.list('spielstand');
+</script>
+```
+
+Die Fehlermeldungen kommen auf Deutsch (Schweiz). Das Firebase-SDK lädt erst beim Aufruf von `init`.
+
+**GAINFORGE und SILVAN.OS** können später ebenfalls auf `pm-cloud.js` umziehen. Dabei würden ihre Daten nach `apps/gainforge/…` wandern. Das ist nicht nötig, solange alles läuft.
+
+## Schick mir nie
+
+Einen Dienstkonto-Schlüssel (`…-firebase-adminsdk-….json`) und keine Passwörter. Das braucht keine der Apps.

@@ -2498,7 +2498,7 @@ $('tlR').addEventListener('input',e=>{ TL.play=false; $('tlP').textContent='▶'
   A('nets',{d:'alle Netze im Konto',f:()=>T.lines(NX.Nets.list(ME.user).map(x=>`  ${x.id===NETID?'<span class="acc">▸</span>':' '} ${T.pad(esc(x.name),26)}<span class="dim">${x.nodes} Knoten · ${x.sats} Satelliten</span>`))});
   A('net',{a:'<name>',d:'zu einem anderen Netz wechseln',f:(a,raw)=>{ const q=String(raw||'').trim().toLowerCase(); const hit=NX.Nets.list(ME.user).find(x=>x.name.toLowerCase().includes(q)); if(!q||!hit) return T.err('Netz nicht gefunden – nets zeigt alle'); T.line('wechsle zu '+esc(hit.name)+' …','ok'); NX.Nets.setActive(ME.user,hit.id); setTimeout(()=>location.href='map.html?net='+encodeURIComponent(hit.id),300); }});
   A('edit',{d:'dieses Netz bearbeiten',f:()=>{ location.href='index.html#edit='+encodeURIComponent(NETID); }});
-  A('logout',{d:'abmelden',f:()=>{ NX.Auth.logout(); location.href='index.html'; }});
+  A('logout',{d:'abmelden',f:()=>{ location.href='index.html#logout'; }});
 })();
 
 /* peppigminze-Leiste (pm-kit.js): Hub-Link, Ton, Anleitung, Vollbild */

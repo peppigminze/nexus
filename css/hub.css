@@ -131,3 +131,13 @@ main{position:relative;z-index:1;min-height:calc(100vh - 64px - 70px)}
 .lnode i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c)}
 @media (max-width:860px){ .ladd{grid-template-columns:1fr} .ladd .x{display:none} }
 .brand.nx-egg{--nx-ring-x:8px}
+
+/* ---------- peppigminze-Konto ---------- */
+#cloudBox,#localBox{display:grid;gap:16px}
+#fCloud{display:grid;gap:14px}
+.authhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#cloudBox .seg,#localBox .seg{justify-self:start}
+#toLocal,#toCloud{justify-self:start;padding-left:0;color:var(--muted)}
+#toLocal:hover,#toCloud:hover{color:var(--text);border-color:transparent}
+.syncpill{cursor:default}
+.syncpill.err{--c:var(--nx-orange)}

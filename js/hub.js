@@ -1,7 +1,7 @@
 /* NEXUS Hub — Anmeldung, Netz-Verwaltung, Editor */
 (function () {
 'use strict';
-const { Auth, Nets, Model, esc, slug, PALETTE } = NX;
+const { Auth, Nets, Model, Sync, esc, slug, PALETTE } = NX;
 const $ = id => document.getElementById(id);
 const ICONS = window.NX_ICONS || {};
 const svgI = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICONS[k] || ICONS.core}</svg>`;
@@ -41,7 +41,7 @@ function route() {
   me = Auth.current();
   ['vAuth', 'vDash', 'vEdit'].forEach(v => $(v).hidden = true);
   $('who').hidden = !me;
-  if (!me) { $('vAuth').hidden = false; setTimeout(() => $('aUser').focus(), 50); return; }
+  if (!me) { $('vAuth').hidden = false; showAuthBox(authMode()); return; }
   $('whoName').textContent = me.display || me.user;
   const m = location.hash.match(/^#edit=(.+)$/);
   if (m && Nets.get(me.user, decodeURIComponent(m[1]))) { openEditor(decodeURIComponent(m[1])); return; }
@@ -52,7 +52,19 @@ addEventListener('hashchange', () => {
   Ed.dirty = false; route();
 });
 addEventListener('beforeunload', e => { if (Ed.dirty) { e.preventDefault(); e.returnValue = ''; } });
-$('bLogout').onclick = () => { if (Ed.dirty && !confirm('Ungespeicherte Änderungen verwerfen?')) return; Ed.dirty = false; Auth.logout(); location.hash = ''; route(); };
+$('bLogout').onclick = () => { if (Ed.dirty && !confirm('Ungespeicherte Änderungen verwerfen?')) return; Ed.dirty = false; logoutAll(); };
+let cloudReady = Promise.resolve();
+async function logoutAll() {
+  const cur = Auth.current();
+  if (cur && cur.cloud) {
+    await cloudReady;
+    if (Cloud) { await Sync.flush(cur.user).catch(() => {}); }
+    if (Object.keys(Sync.pending(cur.user)).length && !confirm('Einige Änderungen sind noch nicht in der Cloud (offline?). Trotzdem abmelden? Sie gehen dann verloren.')) return;
+    NX.ls.keys('u.' + cur.user + '.').forEach(k => NX.ls.del(k));   // Zwischenspeicher weg (geteilte Geräte)
+    if (Cloud) await Cloud.signOut().catch(() => {});
+  }
+  Auth.logout(); history.replaceState(null, '', location.pathname + location.search); route(); toast('Abgemeldet.');
+}
 
 /* ---------- Auth ---------- */
 let regMode = false;
@@ -74,6 +86,108 @@ $('fAuth').onsubmit = async e => {
   finally { $('aGo').disabled = false; }
 };
 if (!Object.keys(Auth.accounts()).length) setMode(true);
+
+/* ---------- peppigminze-Konto (pm-cloud.js / Firebase) ---------- */
+let Cloud = null, cloudBusy = false;
+const EMU = (['127.0.0.1', 'localhost'].includes(location.hostname) && (new URLSearchParams(location.search).has('emu')))
+  ? { auth: 'http://127.0.0.1:9099', host: '127.0.0.1', port: 8089 } : null;   // nur lokale Tests
+const authMode = () => { try { return localStorage.getItem('nexus2.authmode') || 'cloud'; } catch (e) { return 'cloud'; } };
+function showAuthBox(mode) {
+  if (mode === 'cloud' && !window.PMCloud) mode = 'local';
+  $('cloudBox').hidden = mode !== 'cloud'; $('localBox').hidden = mode === 'cloud';
+  try { localStorage.setItem('nexus2.authmode', mode); } catch (e) {}
+  setTimeout(() => (mode === 'cloud' ? $('cEmail') : $('aUser')).focus(), 50);
+}
+$('toLocal').onclick = () => showAuthBox('local');
+$('toCloud').onclick = () => showAuthBox('cloud');
+let cReg = false;
+function setCMode(r) {
+  cReg = r; $('cLoginT').setAttribute('aria-pressed', !r); $('cRegT').setAttribute('aria-pressed', r);
+  $('cRegFields').hidden = !r; $('cForgot').hidden = r; $('cGo').textContent = r ? 'Konto erstellen →' : 'Anmelden →';
+  $('cPw').autocomplete = r ? 'new-password' : 'current-password'; $('cAErr').textContent = '';
+}
+$('cLoginT').onclick = () => setCMode(false);
+$('cRegT').onclick = () => setCMode(true);
+$('cHandle').addEventListener('input', () => { $('cHandle').value = $('cHandle').value.toLowerCase().replace(/[^a-z0-9._-]/g, ''); });
+$('fCloud').onsubmit = async e => {
+  e.preventDefault(); $('cAErr').textContent = '';
+  if (!Cloud) { $('cAErr').textContent = 'Die Cloud ist noch nicht verbunden. Einen Moment …'; return; }
+  $('cGo').disabled = true; cloudBusy = true;
+  try {
+    const u = cReg
+      ? await Cloud.signUp($('cEmail').value, $('cPw').value, { handle: $('cHandle').value, displayName: $('cDispN').value || $('cHandle').value })
+      : await Cloud.signIn($('cEmail').value, $('cPw').value);
+    $('cPw').value = '';
+    await finishCloudLogin(u, cReg);
+  } catch (err) { $('cAErr').textContent = err.message || String(err); }
+  finally { $('cGo').disabled = false; cloudBusy = false; }
+};
+$('cForgot').onclick = async () => {
+  $('cAErr').textContent = '';
+  if (!Cloud) return;
+  if (!$('cEmail').value.trim()) { $('cAErr').textContent = 'Gib oben deine E-Mail ein, dann schicke ich dir den Link.'; $('cEmail').focus(); return; }
+  try { await Cloud.resetPassword($('cEmail').value); toast('Falls es dazu ein Konto gibt, ist ein Link zum Zurücksetzen unterwegs.'); }
+  catch (err) { $('cAErr').textContent = err.message; }
+};
+/* Konten aus GAINFORGE haben noch kein peppigminze-Profil → einmal Benutzernamen wählen */
+function askHandle(u) {
+  return new Promise((resolve, reject) => {
+    let done = false;
+    const close = modal(`<div class="lbl">peppigminze-Konto</div><h3>Wähle deinen Benutzernamen</h3>
+      <p class="muted small">Dein Konto kennt NEXUS schon (z. B. aus GAINFORGE). Für alle peppigminze-Apps fehlt nur noch ein Benutzername – einmalig.</p>
+      <div class="g2" style="margin:14px 0 6px"><label class="f">Benutzername<input class="input" id="hH" maxlength="24" autocapitalize="off" spellcheck="false" placeholder="z.B. silvan"></label>
+      <label class="f">Anzeigename<input class="input" id="hD" maxlength="40" placeholder="z.B. Silvan"></label></div>
+      <div class="err" id="hErr"></div>
+      <div class="row" style="justify-content:flex-end"><button class="btn ghost" data-x>Abbrechen</button><button class="btn primary" id="hGo">Weiter →</button></div>`,
+    (m, cl) => {
+      const h = m.querySelector('#hH');
+      h.value = String(u.email || '').split('@')[0].toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 24);
+      h.addEventListener('input', () => { h.value = h.value.toLowerCase().replace(/[^a-z0-9._-]/g, ''); });
+      m.querySelector('[data-x]').onclick = () => cl();
+      m.querySelector('#hGo').onclick = async () => {
+        m.querySelector('#hErr').textContent = '';
+        try { const p = await Cloud.claimHandle(h.value, m.querySelector('#hD').value || h.value); done = true; cl(); resolve(p); }
+        catch (e) { m.querySelector('#hErr').textContent = e.message; }
+      };
+    });
+    const obs = new MutationObserver(() => { if (!document.querySelector('.modal') && !done) { obs.disconnect(); reject(new Error('cancel')); } });
+    obs.observe(document.body, { childList: true });
+  });
+}
+async function finishCloudLogin(u, fresh) {
+  let profile = await Cloud.profile();
+  if (!profile) {
+    try { profile = await askHandle(u); }
+    catch (e) { await Cloud.signOut(); $('cAErr').textContent = 'Anmeldung abgebrochen – ohne Benutzernamen geht es nicht.'; return; }
+  }
+  const admin = await Cloud.isAdmin();
+  const user = Auth.startCloud(u, profile, admin);
+  await Sync.pull(user);
+  if (!Nets.list(user).length) Nets.seed(user);
+  history.replaceState(null, '', location.pathname + location.search);
+  route();
+  toast(fresh ? `Willkommen, ${profile.displayName || profile.handle}!` : 'Angemeldet – Netze sind synchronisiert.');
+}
+async function initCloud() {
+  if (!window.PMCloud) { $('cloudState').textContent = 'nicht verfügbar'; return; }
+  try { Cloud = await PMCloud.init({ app: 'nexus', emulator: EMU }); }
+  catch (e) { $('cloudState').textContent = 'offline'; $('cAErr').textContent = 'Die Cloud ist nicht erreichbar. Du kannst ohne Konto weiterarbeiten.'; return; }
+  $('cloudState').textContent = EMU ? 'Emulator' : 'verbunden';
+  Sync.attach(Cloud);
+  Cloud.onUser(async u => {
+    if (cloudBusy) return;
+    const cur = Auth.current();
+    if (u && cur && cur.cloud && cur.uid === u.uid) { await Sync.pull(cur.user); if (!Nets.list(cur.user).length) Nets.seed(cur.user); if (!$('vDash').hidden) renderDash(); }
+    else if (u && !cur) { cloudBusy = true; try { await finishCloudLogin(u); } finally { cloudBusy = false; } }
+    else if (!u && cur && cur.cloud) { NX.ls.keys('u.' + cur.user + '.').forEach(k => NX.ls.del(k)); Auth.logout(); route(); }
+  });
+}
+Sync.on((st, info) => {
+  const el = document.getElementById('syncPill'); if (!el) return;
+  const t = { synced: 'Cloud synchronisiert', syncing: 'synchronisiere …', pending: 'Änderungen warten', error: 'Sync-Fehler', idle: 'Cloud verbunden', off: 'offline' }[st] || st;
+  el.lastChild.textContent = t; el.title = info || ''; el.classList.toggle('err', st === 'error');
+  el.style.setProperty('--c', st === 'error' ? '#ff8a1f' : st === 'synced' || st === 'idle' ? '#a8ff1a' : '#00f0ff');
+});
 
 /* ---------- Mini-Visualisierung für Karten ---------- */
 function miniSvg(net) {
@@ -106,7 +220,12 @@ function renderDash() {
   $('dHello').textContent = 'Hallo, ' + (me.display || me.user);
   const list = Nets.list(me.user), active = Nets.activeId(me.user);
   const tot = list.reduce((a, x) => ({ n: a.n + (x.nodes || 0) + (x.sats || 0), l: a.l + (x.links || 0) }), { n: 0, l: 0 });
-  $('stats').innerHTML = `<span class="pill" style="--c:#ff2bd6"><span class="d"></span>${list.length} Netz${list.length === 1 ? '' : 'e'}</span><span class="pill" style="--c:#00f0ff"><span class="d"></span>${tot.n} Knoten</span><span class="pill" style="--c:#a8ff1a"><span class="d"></span>${tot.l} Querverbindungen</span><span class="pill" style="--c:#ff8a1f"><span class="d"></span>@${esc(me.user)}</span>`;
+  $('stats').innerHTML = `<span class="pill" style="--c:#ff2bd6"><span class="d"></span>${list.length} Netz${list.length === 1 ? '' : 'e'}</span><span class="pill" style="--c:#00f0ff"><span class="d"></span>${tot.n} Knoten</span><span class="pill" style="--c:#a8ff1a"><span class="d"></span>${tot.l} Querverbindungen</span><span class="pill" style="--c:#ff8a1f"><span class="d"></span>@${esc(me.cloud ? me.handle : me.user)}</span>${me.cloud ? '<span class="pill syncpill" id="syncPill" style="--c:#00f0ff"><span class="d"></span><span>Cloud</span></span>' : ''}`;
+  if (me.cloud) Sync._set(Sync.state, Sync.info);
+  $('accKind').textContent = me.cloud ? 'peppigminze-Konto' : 'Nur dieses Gerät';
+  $('accKind').style.setProperty('--c', me.cloud ? '#00f0ff' : '#ff8a1f');
+  $('accInfo').textContent = me.cloud ? `@${me.handle} · ${me.email}${me.admin ? ' · Admin' : ''}` : `@${me.user} · liegt nur in diesem Browser`;
+  $('bTakeLocal').hidden = !(me.cloud && Object.keys(Auth.accounts()).length);
   const TONES = ['#ff2bd6', '#00f0ff', '#a8ff1a', '#ff8a1f', '#9d5cff'];
   $('netGrid').innerHTML = list.map((x, ix) => {
     const net = Nets.get(me.user, x.id); if (!net) return '';
@@ -202,14 +321,71 @@ function importText(txt) {
 }
 
 /* ---------- Konto ---------- */
-$('cDisp').addEventListener('change', () => { Auth.setDisplay($('cDisp').value); me = Auth.current(); $('whoName').textContent = me.display; renderDash(); toast('Anzeigename gespeichert.'); });
-$('bPw').onclick = async () => { $('cErr').textContent = ''; try { await Auth.changePassword($('cOld').value, $('cNew').value); $('cOld').value = $('cNew').value = ''; toast('Passwort geändert.'); } catch (e) { $('cErr').textContent = e.message; } };
+$('cDisp').addEventListener('change', async () => {
+  $('cErr').textContent = '';
+  try {
+    if (me.cloud) { if (!Cloud) throw new Error('Cloud nicht verbunden.'); await Cloud.setDisplayName($('cDisp').value); Auth.updateCloud({ display: $('cDisp').value.trim() || me.handle }); }
+    else Auth.setDisplay($('cDisp').value);
+    me = Auth.current(); $('whoName').textContent = me.display; renderDash(); toast('Anzeigename gespeichert.');
+  } catch (e) { $('cErr').textContent = e.message; }
+});
+$('bPw').onclick = async () => {
+  $('cErr').textContent = '';
+  try {
+    if (me.cloud) { if (!Cloud) throw new Error('Cloud nicht verbunden.'); if ($('cNew').value.length < 6) throw new Error('Neues Passwort: mindestens 6 Zeichen.'); await Cloud.changePassword($('cOld').value, $('cNew').value); }
+    else await Auth.changePassword($('cOld').value, $('cNew').value);
+    $('cOld').value = $('cNew').value = ''; toast('Passwort geändert' + (me.cloud ? ' – gilt für alle peppigminze-Apps.' : '.'));
+  } catch (e) { $('cErr').textContent = e.message; }
+};
+/* Netze aus einem lokalen Konto ins peppigminze-Konto übernehmen */
+$('bTakeLocal').onclick = () => modal(`<div class="lbl">Übernehmen</div><h3>Netze aus lokalem Konto</h3>
+  <p class="muted small">Melde dich mit dem lokalen Konto an, das du vorher auf diesem Gerät benutzt hast. Seine Netze werden als Kopie in dein peppigminze-Konto übernommen.</p>
+  <div class="g2" style="margin:14px 0 6px"><label class="f">Lokaler Benutzername<input class="input" id="lU" autocapitalize="off" spellcheck="false" list="lUList"><datalist id="lUList">${Object.keys(Auth.accounts()).map(k => `<option value="${esc(k)}">`).join('')}</datalist></label>
+  <label class="f">Passwort<input class="input" id="lP" type="password" autocomplete="off"></label></div>
+  <div class="err" id="lErr"></div>
+  <div class="row" style="justify-content:flex-end"><button class="btn ghost" data-x>Abbrechen</button><button class="btn primary" id="lGo">Übernehmen →</button></div>`,
+(m, close) => {
+  m.querySelector('[data-x]').onclick = close;
+  m.querySelector('#lGo').onclick = async () => {
+    try {
+      const lu = await Auth.verifyLocal(m.querySelector('#lU').value, m.querySelector('#lP').value);
+      const list = Nets.list(lu); let n = 0;
+      list.forEach(x => { const net = Nets.get(lu, x.id); if (net) { Nets.importData(me.user, net); n++; } });
+      close(); renderDash(); toast(n ? `${n} Netz${n === 1 ? '' : 'e'} übernommen – wird in die Cloud geladen.` : 'Das lokale Konto hat keine Netze.');
+    } catch (e) { m.querySelector('#lErr').textContent = e.message; }
+  };
+});
 $('bBackup').onclick = () => { download('nexus-' + me.user + '-backup.json', { format: 'nexus-backup', version: 1, user: me.user, at: new Date().toISOString(), nets: Nets.list(me.user).map(x => Nets.exportData(me.user, x.id)).filter(Boolean) }); toast('Sicherung heruntergeladen.'); };
 $('bDelAcc').onclick = () => {
+  if (me.cloud) return deleteCloudAccount();
   const v = prompt(`Konto „${me.user}“ und alle seine Netze in diesem Browser löschen?\nZum Bestätigen den Benutzernamen eintippen:`);
   if (v !== me.user) { if (v !== null) toast('Abgebrochen – Name stimmte nicht.', true); return; }
   Auth.deleteAccount(); location.hash = ''; route(); toast('Konto gelöscht.');
 };
+
+function deleteCloudAccount() {
+  modal(`<div class="lbl" style="color:#ff8a1f">Konto löschen</div><h3>peppigminze-Konto löschen?</h3>
+    <p class="muted small">Gelöscht werden deine NEXUS-Netze in der Cloud, dein Profil, der Benutzername <b>@${esc(me.handle)}</b> und die Anmeldung selbst.
+    <b>Achtung:</b> Das Konto gilt für alle peppigminze-Apps – auch in GAINFORGE und SILVAN.OS kannst du dich danach nicht mehr anmelden. Deren Daten löschst du vorher dort.
+    Exportiere deine Netze, wenn du sie behalten willst.</p>
+    <label class="f" style="margin:14px 0 6px">Passwort zur Bestätigung<input class="input" id="dP" type="password" autocomplete="current-password"></label>
+    <div class="err" id="dErr"></div>
+    <div class="row" style="justify-content:flex-end"><button class="btn ghost" data-x>Abbrechen</button><button class="btn danger" id="dGo">Endgültig löschen</button></div>`,
+  (m, close) => {
+    m.querySelector('[data-x]').onclick = close;
+    m.querySelector('#dGo').onclick = async () => {
+      const b = m.querySelector('#dGo'); b.disabled = true;
+      try {
+        if (!Cloud) throw new Error('Cloud nicht verbunden.');
+        cloudBusy = true;
+        await Cloud.deleteAccount(m.querySelector('#dP').value, ['nets']);
+        NX.ls.keys('u.' + me.user + '.').forEach(k => NX.ls.del(k));
+        Auth.logout(); close(); route(); toast('Konto gelöscht.');
+      } catch (e) { m.querySelector('#dErr').textContent = e.message; b.disabled = false; }
+      finally { cloudBusy = false; }
+    };
+  });
+}
 
 /* =====================================================================
    EDITOR
@@ -418,5 +594,9 @@ $('eForm').addEventListener('click', e => {
 });
 
 if (window.NXEgg) NXEgg.attach($('brand'), { toast: m => toast(m) });
+const wantLogout = location.hash === '#logout';
+if (wantLogout) history.replaceState(null, '', location.pathname + location.search);
 route();
+cloudReady = initCloud();
+if (wantLogout) cloudReady.then(logoutAll);
 })();
