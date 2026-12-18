@@ -37,8 +37,8 @@ const seed = (path, data) => env.withSecurityRulesDisabled(c =>
 // ---------- Bestenliste: anlegen ----------
 test('eigener Eintrag mit Benutzername und Serverzeit geht', () =>
   assertSucceeds(setDoc(bo(A), entry(A, { overall: 17872, w1: 9213, w3: 17872 }))));
-test('generische App mit Feld score geht', () =>
-  assertSucceeds(setDoc(doc(db(A), 'apps/pmaim/public', A), entry(A, { score: 42 }))));
+test('nicht eingetragene App (pmaim) mit Punkten: nein', () =>
+  assertFails(setDoc(doc(db(A), 'apps/pmaim/public', A), entry(A, { score: 42 }))));
 test('ohne Anmeldung: nein', () =>
   assertFails(setDoc(doc(anon(), 'apps/blackout/public', A), entry(A, { overall: 1 }))));
 test('fremde Dokument-ID: nein', () =>
@@ -59,6 +59,28 @@ test('fremdes Feld: nein', () =>
   assertFails(setDoc(bo(A), entry(A, { overall: 1, admin: true }))));
 test('Feld einer anderen App (score bei blackout): nein', () =>
   assertFails(setDoc(bo(A), entry(A, { score: 1 }))));
+
+// ---------- weitere Spiele: RAILBREAKER, LUMEN (score + wave), Lampenfieber, Stille Wasser (score) ----------
+const pub = (app, uid) => doc(db(uid), `apps/${app}/public`, uid);
+for (const app of ['railbreaker', 'lumen'])
+  test(`${app}: Punkte und Welle: ja`, () => assertSucceeds(setDoc(pub(app, A), entry(A, { score: 123456, wave: 17 }))));
+for (const app of ['lampenfieber', 'stillewasser']) {
+  test(`${app}: Punkte: ja`, () => assertSucceeds(setDoc(pub(app, A), entry(A, { score: 98765 }))));
+  test(`${app}: Welle (gehört nicht dazu): nein`, () => assertFails(setDoc(pub(app, A), entry(A, { score: 1, wave: 3 }))));
+}
+test('railbreaker: Felder von BLACKOUT: nein', () =>
+  assertFails(setDoc(pub('railbreaker', A), entry(A, { overall: 5 }))));
+test('lumen: Welle über 10 000: nein', () =>
+  assertFails(setDoc(pub('lumen', A), entry(A, { score: 1, wave: 10001 }))));
+test('lumen: Punkte über 1 Mrd.: nein', () =>
+  assertFails(setDoc(pub('lumen', A), entry(A, { score: 1000000001 }))));
+test('railbreaker: Welle senken: nein, Punkte erhöhen mit gleicher Welle: ja', async () => {
+  await seed('apps/railbreaker/public/' + A, { uid: A, name: A, score: 1000, wave: 9 });
+  await assertFails(setDoc(pub('railbreaker', A), entry(A, { score: 2000, wave: 8 })));
+  await assertSucceeds(setDoc(pub('railbreaker', A), { uid: A, name: A, updatedAt: serverTimestamp(), score: 2000 }, { merge: true }));
+});
+test('stillewasser: Top 20 lesen ohne Anmeldung: ja', () =>
+  assertSucceeds(getDocs(query(collection(anon(), 'apps/stillewasser/public'), orderBy('score', 'desc'), limit(20)))));
 test('Pflichtfeld fehlt: nein', () =>
   assertFails(setDoc(bo(A), { uid: A, overall: 1, updatedAt: serverTimestamp() })));
 test('Punkte als Text: nein', () =>
