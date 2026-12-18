@@ -48,11 +48,13 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
 .lbl{position:absolute;left:0;top:0;white-space:nowrap;text-align:center;will-change:transform,opacity;
   font-family:var(--fd);font-weight:500;font-size:11px;letter-spacing:.16em;color:var(--c);
   text-shadow:0 0 10px var(--c),0 0 1px #000,0 1px 3px #000}
-.lbl::before{content:"";display:block;width:1px;height:9px;margin:0 auto 5px;background:linear-gradient(var(--c),transparent);opacity:.8}
+.lbl::before{content:"";display:block;width:1px;height:9px;margin:0 auto 5px;background:var(--c);opacity:.55}
+.lbl.side{text-align:left;transform-origin:0 50%}
+.lbl.side::before{display:none}
 .lbl .s{display:block;margin-top:4px;font-family:var(--fm);font-size:9.5px;font-weight:400;letter-spacing:.06em;color:rgba(215,228,255,.6);text-shadow:0 1px 3px #000}
 .lbl.hub{font-size:12.5px;font-weight:700;letter-spacing:.28em}
 .lbl.root{font-size:16px;font-weight:900;letter-spacing:.4em}
-.lbl.sat{font-size:8.5px;font-weight:500;letter-spacing:.14em}
+.lbl.sat{font-size:10px;font-weight:500;letter-spacing:.14em}
 .lbl.sat::before{height:5px;margin-bottom:3px}
 
 /* ---------- reticle ---------- */
@@ -78,7 +80,8 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
   background:rgba(8,12,24,.14);border-color:rgba(150,200,255,.06);box-shadow:none;
   -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
   transition:transform 1s var(--ease),opacity .6s var(--ease),background .5s var(--ease),border-color .5s,box-shadow .5s,-webkit-backdrop-filter .5s,backdrop-filter .5s}
-body.ready #top{transform:translate(-50%,0);opacity:.42}
+body.ready #top{transform:translate(-50%,0);opacity:.78;background:rgba(8,12,24,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+@media (hover:none){ body.ready #top{opacity:1} }
 body.ready #top:hover,body.ready #top:focus-within,body.ready #top.hot{opacity:1;background:rgba(10,16,30,.5);border-color:rgba(150,200,255,.14);
   box-shadow:0 8px 30px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.06);-webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%)}
 .brand{display:flex;align-items:center;gap:9px;flex:none}
@@ -318,12 +321,25 @@ body.fx-low .sweep{display:none}
   .sys{margin-left:auto}
   #panel{top:calc(var(--st) + 84px)}
 }
+#bMore{display:none}
 @media (max-width:700px){
+  /* Handy: Zeile 1 Hub + Logo + Menü, Zeile 2 Netz + Suche, Zeile 3 Sektoren (scrollbar). Werkzeuge im Menü. */
+  #top{gap:6px;row-gap:6px}
+  #pmSlot{order:0} .brand{order:1} #bMore{order:2;display:grid;margin-left:auto;height:30px;min-width:30px}
+  #bMore svg{width:14px;height:14px}
+  .netsw{order:3} #netSel{max-width:132px} .search{order:4;flex:1 1 100px}
+  .chips{order:5;flex:1 1 100%;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;-webkit-overflow-scrolling:touch;mask:none}
+  .tb{position:absolute;top:calc(100% + 6px);right:0;display:none;gap:6px;padding:6px;border-radius:10px;
+    background:rgba(10,16,30,.92);border:1px solid rgba(150,200,255,.16);box-shadow:0 8px 30px rgba(0,0,0,.5)}
+  #top.more .tb{display:flex}
+  .tb .ib{height:34px;min-width:34px;font-size:10px}
+  .tb .ib svg{width:15px;height:15px}
+  #hint{bottom:calc(var(--sb) + 66px);white-space:normal;max-width:calc(100vw - 40px);text-align:center}
   #panel{top:auto;left:10px;right:10px;width:auto;height:min(58vh,560px);bottom:calc(var(--sb) + 10px);
     transform:translateY(calc(100% + 30px));transform-origin:center bottom}
   body.panel-open #hudL{opacity:0}
   #hudL .h3{display:none}
-  #hint{right:auto;left:50%;transform:translate(-50%,6px);white-space:nowrap}
+  #hint{right:auto;left:50%;transform:translate(-50%,6px)}
   #hint.on{transform:translate(-50%,0)}
   #help{top:calc(var(--st) + 96px)}
   .sys{display:none}
@@ -357,7 +373,8 @@ body.fx-low .sweep{display:none}
   <div class="netsw">
     <select id="netSel" aria-label="Netz wechseln" title="Netz wechseln"></select>
   </div>
-  <div class="tb">
+  <button class="ib" id="bMore" aria-expanded="false" aria-controls="tbMenu" aria-label="Weitere Funktionen" title="Weitere Funktionen"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+  <div class="tb" id="tbMenu">
     <button class="ib" id="bHelp" aria-label="Steuerung anzeigen" aria-expanded="false" title="Steuerung (H)">?</button>
     <button class="ib" id="bSnd" aria-pressed="false" aria-label="Ton einschalten"></button>
     <button class="ib w" id="bPerf" aria-label="Effektstufe wechseln">FX AUTO</button>
@@ -442,14 +459,14 @@ body.fx-low .sweep{display:none}
 <script src="js/core.js"></script>
 <script src="js/icons.js"></script>
 <script src="js/nets/claude-chat.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/CopyShader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/EffectComposer.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/RenderPass.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/ShaderPass.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="vendor/three-r147/build/three.min.js"></script>
+<script src="vendor/three-r147/examples/js/shaders/CopyShader.js"></script>
+<script src="vendor/three-r147/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="vendor/three-r147/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="vendor/three-r147/examples/js/postprocessing/RenderPass.js"></script>
+<script src="vendor/three-r147/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="vendor/three-r147/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script src="vendor/three-r147/examples/js/controls/OrbitControls.js"></script>
 <script>
 (() => {
 'use strict';
@@ -747,26 +764,41 @@ NODES.forEach((n,i)=>{
   n.el=el;
 });
 const ROOT = byId.core;
+let focusB=1;
+// Satelliten-Labels nur, wenn sie gebraucht werden: Sektor-Fokus, Auswahl in der Nähe oder Kamera nah dran
+const satShow=n=>focusCat===n.cat || (selected && (selected===n || selected.id===n.pid || (selected.pid && selected.pid===n.pid))) || n.camD<60;
+const LBL_CAND=[], LBL_GRID=new Map(), LBL_CELL=80, LBL_UI=[];
+function lblUiRects(){ LBL_UI.length=0; ['top','hudL','panel'].forEach(id=>{ const e=document.getElementById(id); if(!e||(id==='panel'&&!e.classList.contains('open'))) return; const b=e.getBoundingClientRect(); if(b.width&&b.height) LBL_UI.push([b.left,b.top,b.right,b.bottom]); }); }
+setInterval(lblUiRects,500); addEventListener('resize',lblUiRects);
+document.fonts && document.fonts.ready.then(()=>NODES.forEach(n=>{ n.el._w=0; }));
 
 /* ---------- Force-Layout (3D) ---------- */
-const catKeys = Object.keys(CATS);
-// zufällige Startwolke statt radialer Sektoren → organisch, keine Tortenstücke
-NODES.forEach(n=>{
-  if(n.type==='root') return;
-  const u=Math.random()*2-1, th=Math.random()*Math.PI*2, r=40+Math.random()*60, s=Math.sqrt(1-u*u);
-  n.p.set(r*s*Math.cos(th), r*u, r*s*Math.sin(th));
-});
+const catKeys = Object.keys(CATS); const tv=new THREE.Vector3();
+// Sektor-Inseln: jeder Sektor bekommt eine Richtung (Fibonacci-Kugel, flach gedrückt).
+// Projekte starten um ihren Sektor, Satelliten um ihr Projekt. Zufall bleibt → organisch, keine Tortenstücke.
+const NCAT=catKeys.length, ANCH={};
+// Reihenfolge so wählen, dass Nachbar-Inseln nicht dieselbe Farbe haben (mehr als 5 Sektoren)
+const AORD=[]; { const rest=catKeys.slice(); while(rest.length){ const prev=AORD.length?CATS[AORD[AORD.length-1]].color:null;
+  let i=rest.findIndex(k=>CATS[k].color!==prev && (rest.length>1 || !AORD.length || CATS[k].color!==CATS[AORD[0]].color)); if(i<0) i=0; AORD.push(rest.splice(i,1)[0]); } }
+// Inseln im Kreis um den Kern, so wie die Kamera schaut (x/y), leicht versetzt in der Tiefe → keine Insel verschwindet hinter dem Kern
+AORD.forEach((k,i)=>{ const th=i/NCAT*Math.PI*2+.35, dz=(i%2?1:-1)*(NCAT>6?.55:.3);
+  ANCH[k]=new THREE.Vector3(Math.cos(th), Math.sin(th)*.62, dz).normalize(); });
+const ISLE_R=46+Math.sqrt(NODES.length)*4.2;
+const rndIn=(rad)=>{ const u=Math.random()*2-1, th=Math.random()*Math.PI*2, s=Math.sqrt(1-u*u), r=rad*Math.cbrt(Math.random()); return new THREE.Vector3(r*s*Math.cos(th), r*u*.7, r*s*Math.sin(th)); };
+NODES.forEach(n=>{ if(n.type==='hub') n.p.copy(ANCH[n.cat]).multiplyScalar(ISLE_R); });
+NODES.forEach(n=>{ if(n.type==='node') n.p.copy(ANCH[n.cat]).multiplyScalar(ISLE_R*1.35).add(rndIn(ISLE_R*.45)); });
+NODES.forEach(n=>{ if(n.type==='sat'){ const par=byId[n.pid]; n.p.copy(par?par.p:ANCH[n.cat]||tv.set(0,0,0)).add(rndIn(12)); } });
+NODES.forEach(n=>{ n.anchor = n.type!=='root' ? ANCH[n.cat] : null; n.aR = ISLE_R*(n.type==='hub'?1:1.3); });
 LK.forEach(l=>{
   const t = l.a.type==='root' ? 'rh' : l.cross ? 'x' : l.b.type==='sat' ? 'ps' : 'hp';
   l.kind = t;
   const j = .75+Math.random()*.6;               // unregelmässige Federlängen
   l.rest = (t==='rh'?46 : t==='hp'?30 : t==='ps'?14 : 40)*j;
-  l.k    = t==='x'?.03 : t==='ps'?.12 : .06;    // Querverbindungen ziehen stärker → Sektoren verschmelzen
+  l.k    = t==='x'?.008 : t==='ps'?.12 : .06;   // Querverbindungen ziehen nur leicht → Sektoren bleiben Inseln
   l.bend = (t==='x'? .14+Math.random()*.16 : .06+Math.random()*.08) * (Math.random()<.5?1:-1);
   l.speed= t==='x'? .09+Math.random()*.06 : t==='ps'? .35 : .24;
   l.seed = Math.random();
 });
-const tv=new THREE.Vector3();
 /* Kräfte-Layout. pairs=false spart die O(n²)-Abstossung, wenn sich nichts bewegt. */
 function simulate(alpha,pairs=true){
   const N=NODES.length, REP=620*alpha;
@@ -791,8 +823,11 @@ function simulate(alpha,pairs=true){
   for(let i=0;i<N;i++){
     const n=NODES[i], p=n.p, v=n.v;
     if(n===ROOT){ p.set(0,0,0); v.set(0,0,0); continue; }
-    v.x -= p.x*.0035*alpha; v.y -= p.y*.009*alpha; v.z -= p.z*.005*alpha;
+    if(n.anchor){ const r2=p.x*p.x+p.y*p.y+p.z*p.z, rm=ISLE_R*.55; if(r2<rm*rm){ const f=(rm/Math.sqrt(r2+1)-1)*.08*alpha; v.x+=p.x*f; v.y+=p.y*f; v.z+=p.z*f; }
+      v.x -= p.x*.002*alpha; v.y -= p.y*.003*alpha; v.z -= p.z*.003*alpha; }
+    else { v.x -= p.x*.0035*alpha; v.y -= p.y*.009*alpha; v.z -= p.z*.005*alpha; }
     v.x += (Math.random()-.5)*.06*alpha; v.y += (Math.random()-.5)*.06*alpha; v.z += (Math.random()-.5)*.06*alpha;
+    if(n.anchor){ const g=(n.type==='hub'?.006:.0026)*alpha; v.x+=(n.anchor.x*n.aR-p.x)*g; v.y+=(n.anchor.y*n.aR-p.y)*g; v.z+=(n.anchor.z*n.aR-p.z)*g; }
     const h=n.home; if(h){ v.x+=(h.x-p.x)*.018; v.y+=(h.y-p.y)*.018; v.z+=(h.z-p.z)*.018; }
     if(n.dragT){ p.lerp(n.dragT,.35); v.set(0,0,0); continue; }
     const dmp=n.wob>0?lerp(.62,.9,n.wob):.62;
@@ -1399,7 +1434,16 @@ function flyToNode(n,fast){
   const dist=(n.type==='root'?78 : n.type==='hub'?54 : n.type==='sat'?30 : 40)*(W<700?1.55:1);
   flyTo(()=>n.pos, dir, dist, fast?1.15:1.9);
 }
-const homeK=()=>W<700?1.45:1;
+/* Startansicht: Abstand so, dass alle Sektoren und Projekte ins Bild passen (Leiste oben und HUD unten abgezogen) */
+const _fR=new THREE.Vector3(), _fU=new THREE.Vector3(), _fD=new THREE.Vector3();
+function fitDist(){
+  _fD.copy(HOME_POS).normalize(); _fR.crossVectors(_fD.clone().negate(),UP).normalize(); _fU.crossVectors(_fR,_fD.clone().negate());
+  const th=Math.tan(THREE.MathUtils.degToRad(camera.fov/2)), asp=W/H, mx=W<700?.78:.9, my=W<700?.72:.8;
+  let D=40; for(const n of NODES){ if(n.type==='sat') continue; const p=n.home||n.p, zc=p.dot(_fD)+n.r*2, x=Math.abs(p.dot(_fR))+n.r*3, y=Math.abs(p.dot(_fU))+n.r*3;
+    D=Math.max(D, zc+x/(th*asp*mx), zc+y/(th*my)); }
+  return D;
+}
+const homeK=()=>clamp(fitDist()/HOME_POS.length(),.35,3);
 function flyHome(){
   const z=new THREE.Vector3(); const d=camera.position.clone().setY(0).normalize().multiplyScalar(HOME_POS.z).setY(HOME_POS.y);
   flyTo(()=>z, d, HOME_POS.length()*homeK(), 1.7);
@@ -1749,7 +1793,7 @@ let spawnStart=Infinity, booted=false, bootT=0, leet=false;
   const box=$('bootLines'), prog=$('bootProg'); let i=0;
   const finish=()=>{ if(booted) return; booted=true; bootT=clock.elapsedTime; $('boot').classList.add('done'); document.body.classList.add('ready');
     spawnStart=clock.elapsedTime; setTimeout(showHint,2500);
-    if(bootView()) return; if(reduced) flyTo(()=>new THREE.Vector3(), HOME_POS, HOME_POS.length(), 3.2, true); else startCine(false,'boot'); };
+    if(bootView()) return; if(reduced) flyTo(()=>new THREE.Vector3(), HOME_POS, HOME_POS.length()*homeK(), 3.2, true); else startCine(false,'boot'); };
   $('boot').addEventListener('click',finish);
   addEventListener('keydown',function sk(){ removeEventListener('keydown',sk); finish(); });
   let seen=false; try{ seen=sessionStorage.getItem('nexus.booted')==='1'; sessionStorage.setItem('nexus.booted','1'); }catch(e){}
@@ -1970,7 +2014,8 @@ function frame(){
   const fu=finalPass.uniforms;
   fu.uGlitch.value=damp(fu.uGlitch.value,0,5,dt); fu.uTime.value=t;
   if(!reduced && t>glitchT){ glitchT=t+7+Math.random()*9; if(booted) fu.uGlitch.value=Math.max(fu.uGlitch.value,.55); }
-  bloom.strength=(hiFX?1.2:1.05)+beat*.16;
+  focusB=lerp(focusB,selected?.62:1,Math.min(1,dt*3));
+  bloom.strength=((hiFX?1.2:1.05)+beat*.16)*focusB;
 
   // --- Hintergrund
   stars.material.uniforms.uTime.value=t; dust.material.uniforms.uTime.value=t;
@@ -1979,19 +2024,45 @@ function frame(){
 
   // --- Labels + Reticle
   const th=tanHalf();
+  LBL_CAND.length=0;
   for(const n of NODES){
     const el=n.el;
     _proj.copy(n.pos).project(camera);
-    if(_proj.z>1 || !n.group.visible || Math.abs(_proj.x)>1.3 || Math.abs(_proj.y)>1.3){ if(el._o!==0){ el.style.opacity=0; el._o=0; } continue; }
+    if(_proj.z>1 || !n.group.visible || Math.abs(_proj.x)>1.3 || Math.abs(_proj.y)>1.3){ n.lv=0; if(el._o!==0){ el.style.opacity=0; el._o=0; } continue; }
     const dist=n.camD, x=(_proj.x*.5+.5)*W, y=(-_proj.y*.5+.5)*H;
     const pr=(n.r*n.s*1.25)/(dist*th)*H/2;
     n.px=x; n.py=y; n.pr=pr;
     const depth=clamp(1.5-dist/320,.3,1);
-    const op=clamp(n.near*n.vis*n.spawn*(1-n.d*.8)*depth*(n.type==='sat'?.42:n.type==='node'?.92:1)+n.h*(n.type==='sat'?.7:.3)+n.flash*.5,0,1);
-    const sc=clamp(.8+pr/60,.78,1.15)*(1+n.h*(n.type==='sat'?.3:.12));
-    el.style.opacity=op.toFixed(3); el._o=op;
-    el.style.transform=`translate3d(${x.toFixed(1)}px,${(y+pr*1.05).toFixed(1)}px,0) translateX(-50%) scale(${sc.toFixed(3)})`;
-    el.style.zIndex=String(1000-Math.round(dist));
+    n._op=clamp(n.near*n.vis*n.spawn*(1-n.d*.8)*depth*(n.type==='sat'?(satShow(n)?1:0):n.type==='node'?.92:1)+n.h*(n.type==='sat'?.7:.3)+n.flash*.5,0,1);
+    n._sc=clamp(.8+pr/60,.78,1.15)*(1+n.h*(n.type==='sat'?.3:.12));
+    n._side=(n===selected && n.type!=='root');
+    if(n._side!==el._side){ el._side=n._side; el.classList.toggle('side',n._side); el._w=0; }
+    n._lx=n._side? x+pr*1.9+12 : x; n._ly=n._side? y : y+pr*1.05;
+    // Rang: Auswahl/Hover zuerst, dann Kern, Sektoren, Projekte, Satelliten; innerhalb nach Nähe
+    n._rank=(n===selected||n===hovered?0:n.type==='root'?1:n.type==='hub'?2:n.type==='node'?3:4)*1e4+dist;
+    if(n._op>.04) LBL_CAND.push(n);
+  }
+  // Beschriftungen, die sich überdecken, blenden aus (Raster statt Paarvergleich)
+  LBL_CAND.sort((a,b)=>a._rank-b._rank); LBL_GRID.clear();
+  // Leiste, Panel und HUD gelten als belegt: dort keine Beschriftungen
+  for(const r of LBL_UI){ const cx0=Math.floor(r[0]/LBL_CELL), cx1=Math.floor(r[2]/LBL_CELL), cy0=Math.floor(r[1]/LBL_CELL), cy1=Math.floor(r[3]/LBL_CELL);
+    for(let cx=cx0;cx<=cx1;cx++) for(let cy=cy0;cy<=cy1;cy++){ const k=cx*4096+cy; let L=LBL_GRID.get(k); if(!L) LBL_GRID.set(k,L=[]); L.push(r); } }
+  const kf=Math.min(1,dt*9);
+  for(const n of LBL_CAND){
+    const el=n.el; if(!el._w){ el._w=el.offsetWidth||60; el._h=el.offsetHeight||14; }
+    const w=el._w*n._sc+6, h=el._h*n._sc+2, x0=n._side?n._lx:n._lx-w/2, y0=n._side?n._ly-h/2:n._ly, x1=x0+w, y1=y0+h;
+    const cx0=Math.floor(x0/LBL_CELL), cx1=Math.floor(x1/LBL_CELL), cy0=Math.floor(y0/LBL_CELL), cy1=Math.floor(y1/LBL_CELL);
+    let hit=false;
+    for(let cx=cx0;cx<=cx1&&!hit;cx++) for(let cy=cy0;cy<=cy1&&!hit;cy++){ const L=LBL_GRID.get(cx*4096+cy); if(L) for(const r of L){ if(x0<r[2]&&x1>r[0]&&y0<r[3]&&y1>r[1]){ hit=true; break; } } }
+    const keep=!hit || n._rank<1e4;
+    if(keep){ const r=[x0,y0,x1,y1]; for(let cx=cx0;cx<=cx1;cx++) for(let cy=cy0;cy<=cy1;cy++){ const k=cx*4096+cy; let L=LBL_GRID.get(k); if(!L) LBL_GRID.set(k,L=[]); L.push(r); } }
+    n.lv=lerp(n.lv||0,keep?1:0,kf);
+  }
+  for(const n of NODES){
+    const el=n.el; if(el._o===0 && !(n.lv>.01 && n._op>.04)) continue;
+    const op=n._op>.04 ? n._op*(n.lv||0) : 0;
+    if(Math.abs(op-(el._o||0))>.004 || op===0){ el.style.opacity=op.toFixed(3); el._o=op; }
+    if(op>0){ el.style.transform=`translate3d(${n._lx.toFixed(1)}px,${n._ly.toFixed(1)}px,0) ${n._side?'translateY(-50%)':'translateX(-50%)'} scale(${n._sc.toFixed(3)})`; el.style.zIndex=String(1000-Math.round(n.camD)); }
   }
   const rn=hovered||selected;
   if(rn && rn.px!==undefined && rn.group.visible && rn.spawn>.3){
@@ -2442,6 +2513,10 @@ async function exportPNG(){
    ===================================================================== */
 $('bTl').onclick=()=>tlOpen();
 $('bPng').onclick=()=>exportPNG();
+/* Handy-Menü für die Werkzeuge */
+$('bMore').onclick=e=>{ e.stopPropagation(); const on=$('top').classList.toggle('more'); $('bMore').setAttribute('aria-expanded',on); };
+document.addEventListener('pointerdown',e=>{ if(!$('top').classList.contains('more')) return; if(!e.target.closest('#tbMenu,#bMore')){ $('top').classList.remove('more'); $('bMore').setAttribute('aria-expanded','false'); } });
+$('tbMenu').addEventListener('click',e=>{ if(e.target.closest('.ib') && matchMedia('(max-width:700px)').matches){ setTimeout(()=>{ $('top').classList.remove('more'); $('bMore').setAttribute('aria-expanded','false'); },150); } });
 $('tlX').onclick=()=>tlOpen(false);
 $('tlP').onclick=()=>{ if(TL.T>=TL.t1){ TL.T=TL.t0; TL.prevT=TL.T; } TL.play=!TL.play; $('tlP').textContent=TL.play?'❚❚':'▶'; bump(); };
 $('tlR').addEventListener('input',e=>{ TL.play=false; $('tlP').textContent='▶'; TL.T=TL.t0+(TL.t1-TL.t0)*e.target.value/1000; bump(); });
