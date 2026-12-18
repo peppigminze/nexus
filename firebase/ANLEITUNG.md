@@ -81,10 +81,12 @@ Kopier die Datei `pm-cloud.js` unverändert in die App, wie `pm-kit.js`:
   const profil = await cloud.profile();                       // null → cloud.claimHandle(name, anzeigename)
   await cloud.data.set('spielstand', 'slot1', { level: 3 });  // apps/meine-app/users/{uid}/spielstand/slot1
   const alles = await cloud.data.list('spielstand');
+  await cloud.board.submit({ score: 1234 });                // Bestenliste apps/meine-app/public/{uid}, nur Bestwerte
+  const top = await cloud.board.top('score', 20);              // höchstens 100
 </script>
 ```
 
-Die Fehlermeldungen kommen auf Deutsch (Schweiz). Das Firebase-SDK lädt erst beim Aufruf von `init`.
+Für die Bestenliste braucht das Konto einen Benutzernamen; der Name im Eintrag ist immer dieser. Neue Punkte-Felder oder eine andere Obergrenze pro App kommen in `firestore.rules` (`scoreKeys`, `maxScore`). Die Fehlermeldungen kommen auf Deutsch (Schweiz). Das Firebase-SDK lädt erst beim Aufruf von `init`.
 
 **GAINFORGE und SILVAN.OS** können später ebenfalls auf `pm-cloud.js` umziehen. Dabei würden ihre Daten nach `apps/gainforge/…` wandern. Das ist nicht nötig, solange alles läuft.
 

@@ -12,6 +12,8 @@
      const p = await cloud.profile();            // { handle, displayName } | null
      await cloud.data.set('nets', id, obj);      // apps/nexus/users/{uid}/nets/{id}
      const all = await cloud.data.list('nets');
+     await cloud.board.submit({ score: 1234 });  // apps/nexus/public/{uid}, nur Bestwerte
+     const top = await cloud.board.top('score', 20);
 
    Datenmodell und Regeln: firebase/firestore.rules.
    Bestehende Apps (GAINFORGE, SILVAN.OS) nutzen dasselbe Projekt und
@@ -50,7 +52,8 @@ const MSG = {
   'unavailable': 'Die Datenbank ist gerade nicht erreichbar.',
   'handle-taken': 'Dieser Benutzername ist schon vergeben.',
   'handle-invalid': 'Benutzername: 3–24 Zeichen, nur a–z, 0–9, Punkt, Strich, Unterstrich.',
-  'not-signed-in': 'Du bist nicht angemeldet.'
+  'not-signed-in': 'Du bist nicht angemeldet.',
+  'no-profile': 'Wähl zuerst einen Benutzernamen.'
 };
 const err = (code, raw) => { const e = new Error(MSG[code] || (raw && raw.message) || code); e.code = code; return e; };
 const wrap = e => { if (e && e.code && MSG[e.code]) return err(e.code, e); const c = e && e.code ? String(e.code).replace(/^firestore\//, '') : ''; return MSG[c] ? err(c, e) : e; };
@@ -90,6 +93,8 @@ async function init(opts = {}) {
   const userCol = (c) => F.collection(db, 'apps', APP, 'users', need(), c);
   const userDoc = (c, id) => F.doc(db, 'apps', APP, 'users', need(), c, id);
   const plain = o => JSON.parse(JSON.stringify(o));   // undefined/Funktionen raus, reines JSON
+  const BOARD_GAP = 6000;                              // Regeln: höchstens alle 5 s ein Eintrag
+  let boardQueue = {}, boardFlush = null, boardLast = 0;
 
   const api = {
     app: APP,
@@ -160,13 +165,53 @@ async function init(opts = {}) {
       watch(c, cb) { return F.onSnapshot(userCol(c), qs => cb(qs.docs.map(d => ({ id: d.id, ...d.data() })))); }
     },
 
-    /* Konto ganz löschen: Daten dieser App, Profil, Benutzername, Anmeldung.
+    /* Bestenliste dieser App: apps/{app}/public/{uid} = { uid, name, updatedAt, <Punkte> }
+       name ist immer der Benutzername. Es zählen nur Bestwerte (ganze Zahlen ≥ 0).
+       Welche Punkte-Felder erlaubt sind, steht in firestore.rules (scoreKeys). */
+    board: {
+      async submit(scores) {
+        const uid = need();
+        const clean = {};
+        for (const k in (scores || {})) { const v = Math.floor(Number(scores[k])); if (Number.isFinite(v) && v > 0) clean[k] = v; }
+        if (!Object.keys(clean).length) return false;
+        for (const k in clean) boardQueue[k] = Math.max(boardQueue[k] || 0, clean[k]);
+        if (!boardFlush) boardFlush = new Promise(r => setTimeout(r, Math.max(0, boardLast + BOARD_GAP - Date.now())))
+          .then(async () => {
+            const want = boardQueue; boardQueue = {}; boardFlush = null;
+            try {
+              const p = await api.profile(); if (!p) throw err('no-profile');
+              const ref = F.doc(db, 'apps', APP, 'public', uid);
+              const cur = (await F.getDoc(ref)).data() || {};
+              const next = {};
+              for (const k in want) if (want[k] > (cur[k] || 0)) next[k] = want[k];
+              if (!Object.keys(next).length && cur.name === p.handle) return false;
+              await F.setDoc(ref, { uid, name: p.handle, updatedAt: F.serverTimestamp(), ...next }, { merge: true });
+              boardLast = Date.now();
+              return true;
+            } catch (e) { throw wrap(e); }
+          });
+        return boardFlush;
+      },
+      async top(field, n = 20) {
+        try {
+          const q = F.query(F.collection(db, 'apps', APP, 'public'), F.orderBy(String(field), 'desc'), F.limit(Math.min(Math.max(1, n | 0), 100)));
+          return (await F.getDocs(q)).docs.map(d => ({ id: d.id, ...d.data() }));
+        } catch (e) { throw wrap(e); }
+      },
+      async mine() {
+        try { const s = await F.getDoc(F.doc(db, 'apps', APP, 'public', need())); return s.exists() ? s.data() : null; }
+        catch (e) { throw wrap(e); }
+      }
+    },
+
+    /* Konto ganz löschen: Daten dieser App, Bestenlisten-Eintrag, Profil, Benutzername, Anmeldung.
        Daten anderer Apps (z. B. GAINFORGE unter users/{uid}) bleiben liegen. */
     async deleteAccount(pw, collections = []) {
       const u = me(); if (!u) throw err('not-signed-in');
       try {
         await A.reauthenticateWithCredential(u, A.EmailAuthProvider.credential(u.email, pw));
         for (const c of collections) { const list = await api.data.list(c); await Promise.all(list.map(x => api.data.del(c, x.id))); }
+        await F.deleteDoc(F.doc(db, 'apps', APP, 'public', u.uid)).catch(() => {});   // Bestenlisten-Eintrag
         const p = await api.profile();
         if (p) { const b = F.writeBatch(db); b.delete(F.doc(db, 'profiles', u.uid)); b.delete(F.doc(db, 'handles', p.handle)); await b.commit(); }
         await A.deleteUser(u);
@@ -178,5 +223,5 @@ async function init(opts = {}) {
   return api;
 }
 
-window.PMCloud = { init, version: '1.0.0', config: CONFIG };
+window.PMCloud = { init, version: '1.1.0', config: CONFIG };
 })();
