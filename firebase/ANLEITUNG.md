@@ -22,11 +22,12 @@ Was sich ändert:
 | `apps/{app}/users/{uid}/…` | private Daten jeder App, z. B. `apps/nexus/users/{uid}/nets/…`, nur du selbst |
 | `apps/{app}/public/{uid}` | Bestenlisten: alle lesen (höchstens 100 auf einmal), jedes Konto hat einen Eintrag. Name = Benutzername, Serverzeit, nur erlaubte Punkte-Felder als ganze Zahl bis zur Obergrenze der App, Bestwerte können nur steigen, höchstens alle 5 s |
 | `friends/{a_b}` | Freundschaften, gelten für alle Apps (Baustein `pm-friends.js`). Lesen, ablehnen und beenden dürfen nur die zwei Beteiligten, bestätigen nur die angefragte Person |
+| `apps/rochade/matches/{id}` | Online-Partien in Rochade, nur zwischen bestätigten Freunden. Geprüft werden Zugreihenfolge, Farbe, Ergebnis und Uhr, nicht die Schachregeln |
 | `apps/push-up/public/{uid}`, `apps/push-up/stats/{uid}` | Liegestütz-Jahr: freiwillige Rangliste für alle, Tagesstand nur für bestätigte Freunde. Eigene Prüfung, weil Zahlen hier auch sinken dürfen |
 | `admins/{uid}` | Admins, nur von Hand in der Konsole |
 | alles andere | gesperrt |
 
-Getestet im Firestore-Emulator: **73 von 73 Fällen** bestanden (Stand 22.12.2026) (`firebase/test`, Start mit `npm install && npm test`, braucht Java). 17 davon schlugen mit den alten Regeln fehl. Seit 18.12.2026 prüft der Test auch, dass `users/{uid}` nur noch lesbar ist und der Umzug nach `apps/gainforge/users/{uid}` im Batch durchgeht.
+Getestet im Firestore-Emulator: **84 von 84 Fällen** bestanden (Stand 22.12.2026) (`firebase/test`, Start mit `npm install && npm test`, braucht Java). 17 davon schlugen mit den alten Regeln fehl. Seit 18.12.2026 prüft der Test auch, dass `users/{uid}` nur noch lesbar ist und der Umzug nach `apps/gainforge/users/{uid}` im Batch durchgeht.
 
 > Das Profil liegt absichtlich **nicht** in `users/{uid}`. Dieser alte Bereich gehört GAINFORGE bis v3.6 und ist eingefroren.
 

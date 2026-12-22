@@ -1,0 +1,29 @@
+// Emulator-Test für den Partien-Block (ROCHADE) in firestore.rules
+import { test, before, after, beforeEach } from 'node:test';
+import { readFileSync } from 'node:fs';
+import { initializeTestEnvironment, assertSucceeds as yes, assertFails as no } from '@firebase/rules-unit-testing';
+import { doc, setDoc, updateDoc, deleteDoc, getDoc, getDocs, collection, query, where, serverTimestamp, arrayRemove, Timestamp } from 'firebase/firestore';
+let env; const A = 'alice', B = 'bob', C = 'carl', P = 'apps/rochade/matches/m1', T = serverTimestamp;
+const db = u => env.authenticatedContext(u).firestore(), at = (u, p = P) => doc(db(u), p), up = (u, o) => updateDoc(at(u), o);
+const base = (o = {}) => ({ w: A, b: B, names: { w: A, b: B }, from: A, open: [A, B], st: 'ask', moves: [], at: T(), draw: '', tc: null, left: { w: 0, b: 0 }, res: '', why: '', ...o });
+const seed = (o, ago = 0) => env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), P), base({ at: Timestamp.fromMillis(Date.now() - ago), ...o })));
+const M = ['e2e4', 'e7e5'], K = { tc: { base: 60, inc: 2 }, left: { w: 60000, b: 60000 } };
+before(async () => { env = await initializeTestEnvironment({ projectId: 'demo-rochade', firestore: { rules: readFileSync(process.env.RULES || new URL('../firestore.rules', import.meta.url), 'utf8'), host: '127.0.0.1', port: 8089 } }) });
+after(() => env.cleanup());
+beforeEach(async () => { await env.clearFirestore(); await env.withSecurityRulesDisabled(async c => { const f = c.firestore(); for (const u of [A, B, C]) { await setDoc(doc(f, 'handles', u), { uid: u }); await setDoc(doc(f, 'profiles', u), { handle: u, displayName: u }) }
+  await setDoc(doc(f, 'friends/alice_bob'), { users: [A, B], names: { [A]: A, [B]: B }, from: A, ok: true, at: T() }); await setDoc(doc(f, 'friends/alice_carl'), { users: [A, C], names: { [A]: A, [C]: C }, from: A, ok: false, at: T() }) }) });
+test('Partien: Freund einladen geht, mit und ohne Uhr', async () => { await yes(setDoc(at(A), base())); await yes(setDoc(at(A, 'apps/rochade/matches/m2'), base(K))) });
+test('Partien: Einladung ohne bestätigte Freundschaft, für andere, mit falschem Namen oder Vorsprung: nein', async () => {
+  await no(setDoc(at(A), base({ b: C, names: { w: A, b: C }, open: [A, C] }))); await no(setDoc(at(C), base())); await no(setDoc(at(A), base({ from: B }))); await no(setDoc(at(A), base({ names: { w: C, b: B } })));
+  await no(setDoc(at(A), base({ st: 'play' }))); await no(setDoc(at(A), base({ moves: ['e2e4'] }))); await no(setDoc(at(A), base({ ...K, left: { w: 90000, b: 60000 } }))); await no(setDoc(at(A), base({ x: 1 }))) });
+test('Partien: nur die Eingeladenen nehmen an', async () => { await seed(); await no(up(A, { st: 'play', at: T() })); await no(up(C, { st: 'play', at: T() })); await yes(up(B, { st: 'play', at: T() })) });
+test('Partien: lesen und auflisten nur Beteiligte', async () => { await seed(); await yes(getDoc(at(A))); await no(getDoc(at(C))); const q = (u, w) => getDocs(query(collection(db(u), 'apps/rochade/matches'), where('open', 'array-contains', w))); await yes(q(B, B)); await no(q(C, B)); await no(getDocs(collection(db(A), 'apps/rochade/matches'))) });
+test('Partien: nur wer dran ist zieht, genau einen Zug, ohne alte zu ändern', async () => { await seed({ st: 'play' }); await no(up(B, { moves: ['e2e4'], at: T() })); await no(up(A, { moves: M, at: T() })); await no(up(A, { moves: ['xx'], at: T() })); await no(up(C, { moves: ['e2e4'], at: T() })); await yes(up(A, { moves: ['e2e4'], at: T() }));
+  await no(up(A, { moves: ['e2e4', 'e7e5'], at: T() })); await no(up(B, { moves: ['d2d4', 'e7e5'], at: T() })); await yes(up(B, { moves: M, at: T() })) });
+test('Partien: Matt nur für sich selbst, nur mit einem Zug', async () => { await seed({ st: 'play' }); await no(up(A, { st: 'done', res: '1-0', why: 'Matt' })); await no(up(A, { moves: ['e2e4'], at: T(), st: 'done', res: '0-1', why: 'Matt' })); await no(up(A, { moves: ['e2e4'], at: T(), st: 'done', res: '1-0', why: 'Aufgegeben' })); await yes(up(A, { moves: ['e2e4'], at: T(), st: 'done', res: '1-0', why: 'Matt' })) });
+test('Partien: aufgeben nur gegen sich selbst', async () => { await seed({ st: 'play', moves: M }); await no(up(B, { st: 'done', res: '0-1', why: 'Aufgegeben' })); await yes(up(B, { st: 'done', res: '1-0', why: 'Aufgegeben' })); await no(up(A, { moves: [...M, 'g1f3'], at: T() })) });
+test('Partien: Remis braucht das Angebot der anderen Seite', async () => { const r = { st: 'done', res: '1/2-1/2', why: 'Remis vereinbart', draw: '' }; await seed({ st: 'play', moves: M }); await no(up(A, r)); await no(up(A, { draw: 'b' })); await yes(up(A, { draw: 'w' })); await no(up(A, r)); await yes(up(B, r)) });
+test('Partien: Uhr lässt sich nicht zurückdrehen', async () => { const S = { st: 'play', moves: M, ...K }, mv = w => ({ moves: [...M, 'g1f3'], at: T(), left: { w, b: 60000 } }); await seed(S, 10000);
+  await no(up(A, mv(60000))); await no(up(A, { ...mv(50000), left: { w: 50000, b: 1000 } })); await no(up(A, { moves: [...M, 'g1f3'], at: T() })); await yes(up(A, mv(52000))); await seed(S, 70000); await no(up(A, mv(0))) });
+test('Partien: Zeitüberschreitung erst, wenn sie stimmt', async () => { const z = { st: 'done', res: '0-1', why: 'Zeit abgelaufen' }, S = { st: 'play', moves: M, ...K }; await seed(S, 50000); await no(up(B, z)); await seed(S, 61000); await no(up(B, { ...z, res: '1-0' })); await yes(up(B, z)); await seed({ st: 'play', moves: M }, 9e8); await no(up(B, z)) });
+test('Partien: wegräumen und löschen', async () => { await seed({ st: 'play', moves: M }); await no(deleteDoc(at(A))); await no(up(A, { open: [B] })); await seed({ st: 'done', moves: M, res: '1-0', why: 'Matt' }); await no(deleteDoc(at(A))); await no(up(A, { open: arrayRemove(B) })); await yes(up(A, { open: arrayRemove(A) })); await yes(deleteDoc(at(B))); await seed(); await no(deleteDoc(at(C))); await yes(deleteDoc(at(B))) });
