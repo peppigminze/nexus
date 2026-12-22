@@ -21,10 +21,12 @@ Was sich ändert:
 | `handles/{name}` | Benutzernamen, eindeutig über alle Apps. Prüfen, ob ein Name frei ist, darf jeder; eine Liste aller Namen gibt es nicht |
 | `apps/{app}/users/{uid}/…` | private Daten jeder App, z. B. `apps/nexus/users/{uid}/nets/…`, nur du selbst |
 | `apps/{app}/public/{uid}` | Bestenlisten: alle lesen (höchstens 100 auf einmal), jedes Konto hat einen Eintrag. Name = Benutzername, Serverzeit, nur erlaubte Punkte-Felder als ganze Zahl bis zur Obergrenze der App, Bestwerte können nur steigen, höchstens alle 5 s |
+| `friends/{a_b}` | Freundschaften, gelten für alle Apps (Baustein `pm-friends.js`). Lesen, ablehnen und beenden dürfen nur die zwei Beteiligten, bestätigen nur die angefragte Person |
+| `apps/push-up/public/{uid}`, `apps/push-up/stats/{uid}` | Liegestütz-Jahr: freiwillige Rangliste für alle, Tagesstand nur für bestätigte Freunde. Eigene Prüfung, weil Zahlen hier auch sinken dürfen |
 | `admins/{uid}` | Admins, nur von Hand in der Konsole |
 | alles andere | gesperrt |
 
-Getestet im Firestore-Emulator: **56 von 56 Fällen** bestanden (Stand 18.12.2026) (`firebase/test`, Start mit `npm install && npm test`, braucht Java). 17 davon schlugen mit den alten Regeln fehl. Seit 18.12.2026 prüft der Test auch, dass `users/{uid}` nur noch lesbar ist und der Umzug nach `apps/gainforge/users/{uid}` im Batch durchgeht.
+Getestet im Firestore-Emulator: **73 von 73 Fällen** bestanden (Stand 22.12.2026) (`firebase/test`, Start mit `npm install && npm test`, braucht Java). 17 davon schlugen mit den alten Regeln fehl. Seit 18.12.2026 prüft der Test auch, dass `users/{uid}` nur noch lesbar ist und der Umzug nach `apps/gainforge/users/{uid}` im Batch durchgeht.
 
 > Das Profil liegt absichtlich **nicht** in `users/{uid}`. Dieser alte Bereich gehört GAINFORGE bis v3.6 und ist eingefroren.
 
@@ -36,6 +38,8 @@ Getestet im Firestore-Emulator: **56 von 56 Fällen** bestanden (Stand 18.12.202
    peppigminze.github.io
    ```
    `gainforge.peppigminze.com` und `localhost` sind vermutlich schon drin. Falls NEXUS eine eigene Subdomain bekommt, kommt später noch `nexus.peppigminze.com` dazu.
+
+Für jede App auf einer eigenen Subdomain kommt deren Adresse dazu, z. B. `pushup.peppigminze.com` (Liegestütz-Jahr).
 
 ## 3. Dich als Admin eintragen (empfohlen)
 
@@ -87,6 +91,8 @@ Kopier die Datei `pm-cloud.js` unverändert in die App, wie `pm-kit.js`:
 ```
 
 Für die Bestenliste braucht das Konto einen Benutzernamen; der Name im Eintrag ist immer dieser. Neue Punkte-Felder oder eine andere Obergrenze pro App kommen in `firestore.rules` (`scoreKeys`, `maxScore`). Die Fehlermeldungen kommen auf Deutsch (Schweiz). Das Firebase-SDK lädt erst beim Aufruf von `init`.
+
+**Freunde:** `pm-friends.js` (1.0.0, liegt im Hub unter `shared/`) nach `pm-cloud.js` laden, dann `const fr = await PMFriends.init({ cloud })` mit `fr.list()`, `fr.watch(cb)`, `fr.ask(name)`, `fr.accept(id)`, `fr.remove(id)`, `fr.removeAll()`. Soll eine App Freunden etwas zeigen, prüft sie in `firestore.rules` `areFriends(uid1, uid2)`.
 
 **GAINFORGE** ist am 18.12.2026 auf `pm-cloud.js` umgezogen (App-ID `gainforge`, Daten unter `apps/gainforge/users/{uid}/…`). Der Umzug passiert pro Konto beim ersten Login automatisch und verlustfrei. `users/{uid}` bleibt als Sicherung liegen und kann frühestens gelöscht werden, wenn alle Konten umgezogen sind (in der Konsole: Wurzel-Dokument `apps/gainforge/users/{uid}/state/main` mit Feld `_migratedFrom` vorhanden).
 

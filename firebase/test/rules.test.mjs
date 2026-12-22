@@ -2,7 +2,7 @@
 import { test, before, after, beforeEach } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, orderBy, limit, getDocs,
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, orderBy, limit, where, getDocs,
          serverTimestamp, Timestamp, writeBatch } from 'firebase/firestore';
 
 let env;
@@ -221,3 +221,112 @@ test('Benutzername ändern im Profil: nein', () =>
   assertFails(updateDoc(doc(db(A), 'profiles', A), { handle: 'bob' })));
 test('alles andere ist zu', () =>
   assertFails(setDoc(doc(db(A), 'irgendwas/x'), { v: 1 })));
+
+// ---------- Liegestütz-Jahr (push-up): Rangliste, Stand für Freunde; gemeinsame Freundschaften ----------
+// Die Regeln erlauben nur so viele Tage, wie im Jahr schon vorbei sind (vor 2027: 0).
+const PU_NOW = new Date(Date.now() + 864e5), PU_YEAR = Math.max(2027, PU_NOW.getUTCFullYear());
+const PU_MAX = PU_NOW.getUTCFullYear() < 2027 ? 0 : Math.round((Date.UTC(PU_NOW.getUTCFullYear(), PU_NOW.getUTCMonth(), PU_NOW.getUTCDate()) - Date.UTC(PU_NOW.getUTCFullYear(), 0, 1)) / 864e5) + 1;
+const stand = (uid, x = {}) => {
+  const d = { year: PU_YEAR, days: 0, hand: 0, total: 0, ...x };
+  return entry(uid, { ...d, rank: d.year * 1e9 + d.days * 1e6 + d.total, ...('rank' in x ? { rank: x.rank } : {}) });
+};
+const PUB = u => `apps/push-up/public/${u}`, STAT = u => `apps/push-up/stats/${u}`, PAIR = `friends/${A}_${B}`;
+const today = { day: '2027-01-05', today: 3 };
+const ask = (from, x = {}) => ({ users: [A, B], names: { [A]: A, [B]: B }, from, ok: false, at: serverTimestamp(), ...x });
+const befriend = (ok = true) => env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), PAIR), { ...ask(A), ok, at: Timestamp.now() }));
+
+test('push-up Rangliste: gültiger Eintrag: ja', () => assertSucceeds(setDoc(doc(db(A), PUB(A)), stand(A, { days: PU_MAX, total: 500 }))));
+test('push-up Rangliste: mehr Tage als bisher im Jahr: nein', () => assertFails(setDoc(doc(db(A), PUB(A)), stand(A, { days: PU_MAX + 1, total: 500 }))));
+test('push-up Rangliste: Handtage zählen in die Obergrenze: nein', () => assertFails(setDoc(doc(db(A), PUB(A)), stand(A, { days: PU_MAX, hand: 1, total: 500 }))));
+test('push-up Rangliste: falscher rank: nein', () => assertFails(setDoc(doc(db(A), PUB(A)), stand(A, { total: 5, rank: PU_YEAR * 1e9 + 9e8 }))));
+test('push-up Rangliste: anderes Jahr: nein', async () => {
+  await assertFails(setDoc(doc(db(A), PUB(A)), stand(A, { year: PU_YEAR + 1 })));
+  await assertFails(setDoc(doc(db(A), PUB(A)), stand(A, { year: 2020 })));
+});
+test('push-up Rangliste: Zahl zu gross, Text, Komma, negativ: nein', async () => {
+  for (const total of [1000000, '5', 1.5, -1]) await assertFails(setDoc(doc(db(A), PUB(A)), stand(A, { total })));
+});
+test('push-up Rangliste: Feld fehlt oder ist fremd (auch today): nein', async () => {
+  const { hand, ...rest } = stand(A);
+  await assertFails(setDoc(doc(db(A), PUB(A)), rest));
+  await assertFails(setDoc(doc(db(A), PUB(A)), { ...stand(A), score: 1 }));
+  await assertFails(setDoc(doc(db(A), PUB(A)), { ...stand(A), ...today }));
+});
+test('push-up Rangliste: falscher Name, fremdes Konto, ohne Anmeldung: nein', async () => {
+  await assertFails(setDoc(doc(db(A), PUB(A)), { ...stand(A), name: 'bob' }));
+  await assertFails(setDoc(doc(db(A), PUB(B)), stand(B)));
+  await assertFails(setDoc(doc(anon(), PUB(A)), stand(A)));
+});
+test('push-up Rangliste: Korrektur nach unten: ja, aber nicht innert 5 s', async () => {
+  await seed(PUB(A), { ...stand(A, { total: 900 }), updatedAt: Timestamp.fromMillis(Date.now() - 60000) });
+  await assertSucceeds(setDoc(doc(db(A), PUB(A)), stand(A, { total: 800 })));
+  await assertFails(setDoc(doc(db(A), PUB(A)), stand(A, { total: 700 })));
+});
+test('push-up Rangliste: lesen für alle, austreten: ja', async () => {
+  await seed(PUB(A), { uid: A, name: A, rank: 1 });
+  await assertSucceeds(getDocs(query(collection(anon(), 'apps/push-up/public'), orderBy('rank', 'desc'), limit(50))));
+  await assertFails(deleteDoc(doc(db(B), PUB(A))));
+  await assertSucceeds(deleteDoc(doc(db(A), PUB(A))));
+});
+test('push-up Stand: schreiben nur mit gültigem Tag', async () => {
+  await assertSucceeds(setDoc(doc(db(A), STAT(A)), { ...stand(A, { total: 5 }), ...today }));
+  await assertFails(setDoc(doc(db(B), STAT(B)), stand(B)));
+  await assertFails(setDoc(doc(db(B), STAT(B)), { ...stand(B), day: '<b>', today: 1 }));
+  await assertFails(setDoc(doc(db(B), STAT(B)), { ...stand(B), ...today, today: 10000 }));
+});
+test('push-up Stand: lesen nur für mich und bestätigte Freunde', async () => {
+  await seed(STAT(A), { uid: A, name: A });
+  await assertSucceeds(getDoc(doc(db(A), STAT(A))));
+  await assertFails(getDoc(doc(anon(), STAT(A))));
+  await assertFails(getDoc(doc(db(B), STAT(A))));
+  await befriend(false);
+  await assertFails(getDoc(doc(db(B), STAT(A))));
+  await befriend(true);
+  await assertSucceeds(getDoc(doc(db(B), STAT(A))));
+  await assertFails(getDoc(doc(db('carol'), STAT(A))));
+  await assertFails(getDocs(query(collection(db(B), 'apps/push-up/stats'), limit(10))));
+  await assertSucceeds(deleteDoc(doc(db(B), PAIR)));
+  await assertFails(getDoc(doc(db(B), STAT(A))));
+});
+test('Freunde: anfragen (in beide Richtungen): ja', async () => {
+  await assertSucceeds(getDoc(doc(db(A), PAIR)));
+  await assertSucceeds(setDoc(doc(db(A), PAIR), ask(A)));
+  await assertSucceeds(deleteDoc(doc(db(A), PAIR)));
+  await assertSucceeds(setDoc(doc(db(B), PAIR), ask(B)));
+});
+test('Freunde: gefälschte Anfragen: nein', async () => {
+  const put = (uid, x, path = PAIR) => assertFails(setDoc(doc(db(uid), path), ask(uid, x)));
+  await put(A, { ok: true });
+  await put(A, { from: B });
+  await put(A, { names: { [A]: A, [B]: 'nicht-bob' } });
+  await put(A, { names: { [A]: A } });
+  await put(A, { extra: 1 });
+  await put(A, { users: [B, A] }, `friends/${B}_${A}`);
+  await put(A, {}, 'friends/egal');
+  await put(A, { users: [A, A], names: { [A]: A } }, `friends/${A}_${A}`);
+  await put('carol', {});
+  await assertFails(setDoc(doc(anon(), PAIR), ask(A)));
+});
+test('Freunde: nur die angefragte Person bestätigt', async () => {
+  await befriend(false);
+  await assertFails(updateDoc(doc(db(A), PAIR), { ok: true }));
+  await assertFails(updateDoc(doc(db('carol'), PAIR), { ok: true }));
+  await assertFails(updateDoc(doc(db(B), PAIR), { ok: true, from: B }));
+  await assertSucceeds(updateDoc(doc(db(B), PAIR), { ok: true }));
+});
+test('Freunde: Liste nur mit eigenen Einträgen, löschen nur Beteiligte', async () => {
+  await befriend(true);
+  const mine = u => query(collection(db(u), 'friends'), where('users', 'array-contains', u), limit(100));
+  const got = await assertSucceeds(getDocs(mine(B)));
+  if (got.size !== 1) throw new Error('erwartet 1, bekommen ' + got.size);
+  await assertFails(getDocs(query(collection(db(B), 'friends'), where('users', 'array-contains', A), limit(100))));
+  await assertFails(getDocs(query(collection(db('carol'), 'friends'), limit(100))));
+  await assertFails(getDoc(doc(db('carol'), PAIR)));
+  await assertFails(deleteDoc(doc(db('carol'), PAIR)));
+  await assertSucceeds(deleteDoc(doc(db(A), PAIR)));
+});
+test('push-up: private Tage nur für mich', async () => {
+  await assertSucceeds(setDoc(doc(db(A), `apps/push-up/users/${A}/jahre/2027`), { days: {} }));
+  await befriend(true);
+  await assertFails(getDoc(doc(db(B), `apps/push-up/users/${A}/jahre/2027`)));
+});
